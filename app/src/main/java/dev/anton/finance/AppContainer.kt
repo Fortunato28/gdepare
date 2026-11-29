@@ -117,6 +117,14 @@ class AppContainer(private val context: Context) {
         themeMode.value = mode
     }
 
+    /** Show the first-run tips (Settings → About can show them again). */
+    val showIntro = kotlinx.coroutines.flow.MutableStateFlow(!appSettings.introShown)
+
+    fun setIntroShown(shown: Boolean) {
+        appSettings.introShown = shown
+        showIntro.value = !shown
+    }
+
     val uiScale = kotlinx.coroutines.flow.MutableStateFlow(appSettings.uiScale)
 
     fun setUiScale(scale: Float) {

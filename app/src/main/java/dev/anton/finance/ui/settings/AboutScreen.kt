@@ -26,7 +26,7 @@ import dev.anton.finance.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AboutScreen(onBack: () -> Unit) {
+fun AboutScreen(onBack: () -> Unit, onShowTips: () -> Unit = {}) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -62,6 +62,9 @@ fun AboutScreen(onBack: () -> Unit) {
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(top = 16.dp),
             )
+            androidx.compose.material3.OutlinedButton(onClick = onShowTips, modifier = Modifier.padding(top = 8.dp)) {
+                Text("💡  " + stringResource(R.string.intro_show_again))
+            }
             DataSection()
         }
     }

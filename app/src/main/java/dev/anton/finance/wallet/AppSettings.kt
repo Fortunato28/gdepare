@@ -61,6 +61,11 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(KEY_PRIVACY, false)
         set(v) = prefs.edit().putBoolean(KEY_PRIVACY, v).apply()
 
+    /** The first-run tips were shown (or skipped). */
+    var introShown: Boolean
+        get() = prefs.getBoolean("intro_shown", false)
+        set(v) = prefs.edit().putBoolean("intro_shown", v).apply()
+
     /** Notification when the developer posts a message (news, important fixes). */
     var notifyNews: Boolean
         get() = prefs.getBoolean("notify_news", true)

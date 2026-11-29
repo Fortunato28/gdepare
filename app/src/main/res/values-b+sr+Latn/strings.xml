@@ -479,4 +479,18 @@
     <string name="about_data_export">Vaš zip ide samo tamo gde ga vi sami podelite ili sačuvate.</string>
     <string name="news_archive">Sve poruke</string>
     <string name="news_new">Novo</string>
+    <string name="intro_skip">Preskoči</string>
+    <string name="intro_next">Dalje</string>
+    <string name="intro_start">Idemo</string>
+    <string name="intro_show_again">Prikaži savete ponovo</string>
+    <string name="intro_welcome_title">Zdravo, ja sam GdePare</string>
+    <string name="intro_welcome_text">„Gde pare?“ Hajde da otkrijemo. Pet sekundi saveta i krećemo.</string>
+    <string name="intro_scan_title">Skenirajte račun</string>
+    <string name="intro_scan_text">Usmerite kameru na QR kod. Slika se pravi sama i preuzimaju se sve stavke sa računa.</string>
+    <string name="intro_manual_title">Nema računa? Pritisnite +</string>
+    <string name="intro_manual_text">Dodajte trošak za par sekundi ili uvezite fotografiju računa iz galerije.</string>
+    <string name="intro_categories_title">Učim</string>
+    <string name="intro_categories_text">Proizvodi se sami razvrstavaju po kategorijama. Ispravite jednom — zapamtiću.</string>
+    <string name="intro_privacy_title">Sakrijte brojeve</string>
+    <string name="intro_privacy_text">Pritisnite 👁 da zamutite sve iznose. U „Prijemnom“ je sve što traži pažnju.</string>
 </resources>

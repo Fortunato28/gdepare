@@ -506,7 +506,7 @@ fun FinanceNavHost(
             )
         }
         composable(Routes.ABOUT) {
-            AboutScreen(onBack = { navController.popBackStack() })
+            AboutScreen(onBack = { navController.popBackStack() }, onShowTips = { container.setIntroShown(false) })
         }
         composable(Routes.CATEGORIES) {
             val vm: CategoriesViewModel = viewModel(

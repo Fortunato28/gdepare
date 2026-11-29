@@ -67,7 +67,12 @@ class MainActivity : ComponentActivity() {
             ) {
             FinanceTheme(dark = dark) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    FinanceNavHost(destination = destination, onDestinationHandled = { destination.value = null })
+                    val intro by container.showIntro.collectAsState()
+                    if (intro) {
+                        dev.anton.finance.ui.onboarding.OnboardingScreen(onDone = { container.setIntroShown(true) })
+                    } else {
+                        FinanceNavHost(destination = destination, onDestinationHandled = { destination.value = null })
+                    }
                 }
             }
             }

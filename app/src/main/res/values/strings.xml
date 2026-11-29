@@ -465,4 +465,18 @@
     <string name="about_data_export">Your zip goes only where you share or save it yourself.</string>
     <string name="news_archive">All messages</string>
     <string name="news_new">New</string>
+    <string name="intro_skip">Skip</string>
+    <string name="intro_next">Next</string>
+    <string name="intro_start">Let\'s go</string>
+    <string name="intro_show_again">Show the tips again</string>
+    <string name="intro_welcome_title">Hi, I\'m GdePare</string>
+    <string name="intro_welcome_text">“Where’s the money?” Let’s find out. Five seconds of tips, then you’re in.</string>
+    <string name="intro_scan_title">Scan the receipt</string>
+    <string name="intro_scan_text">Point the camera at the QR code. It snaps by itself and downloads every item from the receipt.</string>
+    <string name="intro_manual_title">No receipt? Tap +</string>
+    <string name="intro_manual_text">Add an expense in seconds, or bring a receipt photo from the gallery.</string>
+    <string name="intro_categories_title">It learns</string>
+    <string name="intro_categories_text">Items sort themselves into categories. Fix one once, and it remembers.</string>
+    <string name="intro_privacy_title">Hide the numbers</string>
+    <string name="intro_privacy_text">Tap the 👁 to blur all amounts. Inbox collects whatever needs your attention.</string>
 </resources>

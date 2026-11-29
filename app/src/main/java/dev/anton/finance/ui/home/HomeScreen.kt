@@ -169,32 +169,24 @@ fun HomeScreen(
             }
         },
         floatingActionButton = {
-            // Scanning lives in the bottom bar; here only a small "+" for a manual expense.
+            // Scanning lives in the bottom bar. Here: "+" = a manual expense in one tap, and a small
+            // gallery button above it for a receipt photo already on the phone.
             if (!selecting) {
-                var open by remember { mutableStateOf(false) }
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (open) {
-                        ExtendedFloatingActionButton(
-                            onClick = { open = false; onImportGallery() },
-                            icon = { Text("🖼️") },
-                            text = { Text(stringResource(R.string.import_from_gallery)) },
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        )
-                        ExtendedFloatingActionButton(
-                            onClick = { open = false; onAddManual() },
-                            icon = { Text("✏️") },
-                            text = { Text(stringResource(R.string.add_expense)) },
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    androidx.compose.material3.SmallFloatingActionButton(
+                        onClick = onImportGallery,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    ) {
+                        Icon(
+                            androidx.compose.ui.res.painterResource(R.drawable.ic_gallery),
+                            contentDescription = stringResource(R.string.import_from_gallery),
                         )
                     }
                     androidx.compose.material3.FloatingActionButton(
-                        onClick = { open = !open },
+                        onClick = onAddManual,
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     ) {
-                        Icon(
-                            if (open) Icons.Filled.Close else Icons.Filled.Add,
-                            contentDescription = stringResource(R.string.add_expense),
-                        )
+                        Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add_expense))
                     }
                 }
             }

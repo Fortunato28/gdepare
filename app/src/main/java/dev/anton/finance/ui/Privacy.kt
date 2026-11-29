@@ -26,6 +26,10 @@ fun Modifier.privateAmount(): Modifier = composed {
     if (LocalPrivacy.current) this.blur(10.dp, BlurredEdgeTreatment.Unbounded) else this
 }
 
+/** Card details (last digits, the account's Wallet match text): shown as "••••" in privacy mode. */
+@Composable
+fun privateCard(text: String): String = if (LocalPrivacy.current) "••••" else text
+
 /** The eye button: put in the top bar of every screen that shows money. Same switch everywhere. */
 @Composable
 fun PrivacyButton() {

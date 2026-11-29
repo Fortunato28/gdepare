@@ -208,7 +208,7 @@ internal fun PaymentRow(
                 Text(
                     listOfNotNull(
                         "${Time.formatDay(Time.localDate(p.postedAt))}, ${Time.formatTime(p.postedAt)}",
-                        p.card,
+                        p.card?.let { dev.anton.finance.ui.privateCard(it) },
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

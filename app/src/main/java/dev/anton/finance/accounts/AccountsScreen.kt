@@ -251,7 +251,7 @@ private fun AccountCard(a: AccountWithBalance, onClick: () -> Unit, onEdit: () -
                 val sub = listOfNotNull(
                     a.account.currency,
                     if (a.account.isDefault) stringResource(R.string.default_label) else null,
-                    a.account.cardMatch?.let { stringResource(R.string.card_short, it) },
+                    a.account.cardMatch?.let { stringResource(R.string.card_short, dev.anton.finance.ui.privateCard(it)) },
                     if (a.account.archived) stringResource(R.string.archived) else null,
                 ).joinToString(" · ")
                 Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -287,7 +287,7 @@ fun AccountRow(a: AccountWithBalance, onClick: () -> Unit, onEdit: (() -> Unit)?
             val sub = listOfNotNull(
                 a.account.currency,
                 if (a.account.isDefault) stringResource(R.string.default_label) else null,
-                a.account.cardMatch?.let { stringResource(R.string.card_short, it) },
+                a.account.cardMatch?.let { stringResource(R.string.card_short, dev.anton.finance.ui.privateCard(it)) },
                 if (a.account.archived) stringResource(R.string.archived) else null,
             ).joinToString(" · ")
             Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -40,7 +40,11 @@ fun CategoryPickerSheet(
                     Text(androidx.compose.ui.res.stringResource(dev.anton.finance.R.string.auto_button))
                 }
             }
-            CategoryPicker(categories, selectedId, onPick, Modifier.padding(top = 8.dp), rows = 3)
+            CategoryPicker(
+                categories, selectedId, onPick, Modifier.padding(top = 8.dp), rows = 3,
+                // "+": create a category on the spot and pick it, like choosing an existing one.
+                onCreate = rememberCategoryCreator(onPick),
+            )
         }
     }
 }

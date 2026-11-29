@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 /** What the icon grid needs to show a category. */
 data class CategoryChoice(
@@ -217,6 +218,24 @@ fun CategoryPicker(
             },
             onDismiss = { creatingIn = null },
         )
+    }
+}
+
+/**
+ * For pickers that have no view model of their own (receipt items, Uncategorized, recurring):
+ * creates the category in the database, then hands it to [onCreated] as if it was picked.
+ */
+@Composable
+fun rememberCategoryCreator(onCreated: (CategoryChoice) -> Unit): (String, Long?, String?, Long?) -> Unit {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val latest by androidx.compose.runtime.rememberUpdatedState(onCreated)
+    return { name, parentId, icon, color ->
+        scope.launch {
+            val repo = (context.applicationContext as dev.anton.finance.FinanceApp).container.categoryRepository
+            val id = repo.add(name, parentId, icon, color)
+            latest(CategoryChoice(id, name.trim(), icon, color, parentId))
+        }
     }
 }
 

@@ -525,7 +525,10 @@ fun RecurringEditScreen(viewModel: RecurringEditViewModel, onBack: () -> Unit) {
             }
 
             FormCard(stringResource(R.string.category), isError = showErrors && categoryMissing) {
-                CategoryPicker(categories, f.categoryId, { viewModel.update(f.copy(categoryId = it.id)) })
+                CategoryPicker(
+                    categories, f.categoryId, { viewModel.update(f.copy(categoryId = it.id)) },
+                    onCreate = dev.anton.finance.ui.category.rememberCategoryCreator { viewModel.update(f.copy(categoryId = it.id)) },
+                )
                 // A picked subcategory is not visible on the top-level grid, so name it.
                 categories.firstOrNull { it.id == f.categoryId && it.parentId != null }?.let { picked ->
                     val parent = categories.firstOrNull { it.id == picked.parentId }

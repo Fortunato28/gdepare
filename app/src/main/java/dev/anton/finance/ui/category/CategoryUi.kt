@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -318,20 +319,27 @@ fun NewCategoryDialog(
                         }
                     }
                 }
-                androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                // Icons in a scrollable grid (several rows), colours below in wrapping rows.
+                androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                    columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(44.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 232.dp),
+                ) {
                     items(CategoryEmoji.size) { i ->
                         val e = CategoryEmoji[i]
                         Box(
-                            Modifier.size(42.dp).clip(RoundedCornerShape(10.dp))
+                            Modifier.size(44.dp).clip(RoundedCornerShape(10.dp))
                                 .background(if (e == icon) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
                                 .clickable { icon = e },
                             contentAlignment = Alignment.Center,
                         ) { Text(e, fontSize = 22.sp) }
                     }
                 }
-                androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(CategoryColors.size) { i ->
-                        val c = CategoryColors[i]
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    CategoryColors.forEach { c ->
                         Box(
                             Modifier.size(30.dp).clip(CircleShape).background(Color(c.toInt()))
                                 .then(if (c == color) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
@@ -356,22 +364,32 @@ fun NewCategoryDialog(
 
 /** Emoji available as category icons. */
 val CategoryEmoji: List<String> = listOf(
-    // food & drink
-    "🛒", "🍎", "🥦", "🥖", "🥩", "🐟", "🧀", "🥛", "🍫", "🍝", "🥫", "🧂", "🧊", "💪", "🍽️", "☕",
-    "🍕", "🍔", "🍣", "🍺", "🍷", "🍸", "🥤", "🛵",
+    // food
+    "🛒", "🍎", "🍌", "🍇", "🍓", "🍋", "🥑", "🥦", "🥕", "🌽", "🍄", "🥔", "🧅", "🧄", "🥖", "🥐", "🥯", "🧇",
+    "🥩", "🍗", "🥓", "🌭", "🐟", "🦐", "🧀", "🥚", "🥛", "🧈", "🍫", "🍬", "🍪", "🍰", "🧁", "🍦", "🍯", "🥜",
+    "🍝", "🍚", "🥫", "🧂", "🫒", "🌶️", "🧊", "💪",
+    // eating out & drinks
+    "🍽️", "🍕", "🍔", "🍟", "🌮", "🌯", "🥙", "🍜", "🍣", "🍱", "🥟", "🥗", "🍲", "🥪", "🛵",
+    "☕", "🍵", "🧋", "🥤", "🧃", "🍺", "🍻", "🍷", "🥂", "🍸", "🍹", "🥃", "🍾",
     // home & household
-    "🏠", "🔑", "🛋️", "🧴", "🧹", "🧺", "🧻", "🔧", "🔨", "🪴", "💡", "⚡", "🔥", "💧", "📦",
+    "🏠", "🏡", "🔑", "🛋️", "🛏️", "🚿", "🛁", "🧴", "🧹", "🧺", "🧻", "🧽", "🧯", "🔧", "🔨", "🪛", "🪚", "🧰",
+    "🪴", "🌱", "💡", "🔌", "⚡", "🔥", "💧", "♻️", "📦", "🪑", "🖼️", "🕯️",
     // transport & travel
-    "🚌", "🚇", "🚕", "🚗", "⛽", "🅿️", "🚲", "🛴", "✈️", "🏨", "🧳", "🗺️",
+    "🚌", "🚇", "🚆", "🚊", "🚕", "🚗", "🏍️", "⛽", "🅿️", "🚲", "🛴", "🛞", "🚢", "✈️", "🏨", "🧳", "🗺️", "🏖️",
+    "⛰️", "🏕️", "🎿", "🛂",
     // health & body
-    "💊", "🩺", "🦷", "👓", "💇", "💅", "💄", "🧼", "🏋️", "🧘", "⚽", "🏊", "🎾", "💋",
-    // shopping
-    "👕", "👟", "👜", "💍", "🎁", "💻", "📱", "🎧", "📷", "🎮", "📚", "✏️",
+    "💊", "💉", "🩺", "🩹", "🦷", "👓", "🧠", "❤️‍🩹", "💇", "💅", "💄", "🧼", "🪒", "🧖", "💆",
+    // sport
+    "🏋️", "🧘", "🏃", "🚴", "🏊", "⚽", "🏀", "🎾", "🏸", "🥊", "⛳", "🧗",
+    // shopping & things
+    "👕", "👖", "👗", "🧥", "👟", "👠", "👜", "🎒", "🕶️", "💍", "⌚", "🎁", "🛍️",
+    "💻", "🖥️", "📱", "🎧", "📷", "🎮", "🖨️", "📚", "📖", "✏️", "🖊️", "📎",
     // fun & life
-    "🎬", "🎵", "🎭", "🎟️", "🎉", "🐾", "👶", "🎓", "💼", "🌍", "❤️", "⭐",
+    "🎬", "🎵", "🎸", "🎨", "🎭", "🎟️", "🎉", "🎂", "🎲", "🧩", "🎳", "🎤", "📺", "🍿",
+    "🐾", "🐶", "🐱", "👶", "🧸", "🎓", "🏫", "💼", "🌍", "⭐", "💋", "❤️", "🙏", "⛪",
     // money & services
-    "🧾", "💳", "🏦", "💰", "📈", "🛜", "📺", "📡", "🌐", "📮", "⚖️", "🛡️", "❓",
-)
+    "🧾", "💳", "🏦", "💰", "💵", "💶", "📈", "🪙", "🛜", "📡", "🌐", "📮", "⚖️", "🛡️", "🏛️", "🧾", "📝", "❓",
+).distinct()
 
 /** Colours available for categories (ARGB). */
 val CategoryColors: List<Long> = listOf(

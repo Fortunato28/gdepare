@@ -147,6 +147,14 @@ interface CategorizeDao {
     )
     suspend fun shopNames(receiptIds: List<Long>): List<ReceiptShopNames>
 
+    /** Stable key of a category, or of its parent for my own subcategory. */
+    @Query("SELECT COALESCE(c.stableKey, p.stableKey) FROM categories c LEFT JOIN categories p ON p.id = c.parentId WHERE c.id = :categoryId")
+    suspend fun stableKeyOf(categoryId: Long): String?
+
+    /** Automatic categories of a receipt's items are forgotten (rules and my choices stay), to decide again. */
+    @Query("UPDATE items SET categoryId = NULL, categorySource = NULL WHERE receiptId = :receiptId AND categorySource = 'AUTO'")
+    suspend fun clearAutoOf(receiptId: Long)
+
     @Query("SELECT receiptId FROM items WHERE id = :itemId")
     suspend fun receiptOf(itemId: Long): Long?
 

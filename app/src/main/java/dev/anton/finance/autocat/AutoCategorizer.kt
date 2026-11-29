@@ -60,17 +60,28 @@ class AutoCategorizer(
             candidates.map { it.receiptId }.distinct().chunked(500).forEach { ids ->
                 dao.shopNames(ids).forEach { kinds[it.receiptId] = ShopKind.of(it) }
             }
+            // With the AI available it decides (told the kind of place); the shop's rule is the fallback.
+            val aiUsable = aiSettings.enabled && online && (forceAi || now() >= aiSettings.pausedUntil)
+            val venueFallback = HashMap<Long, String>()
             for (item in candidates) {
                 val kind = kinds[item.receiptId] ?: continue
-                val category = ShopKind.keyFor(kind, item.name)?.let { categoryFor(it) } ?: continue
-                if (category != item.categoryId) {
-                    dao.replaceAuto(item.id, category)
-                    done++
+                val key = ShopKind.keyFor(kind, item.name) ?: continue
+                if (item.categoryId == null) {
+                    if (aiUsable) { venueFallback[item.id] = key; continue }
+                    categoryFor(key)?.let { dao.setAuto(item.id, it); done++ }
+                } else {
+                    // An automatic category already of this kind of place (from the AI or earlier) stays;
+                    // a product-only guess like Groceries › Drinks is replaced.
+                    val current = dao.stableKeyOf(item.categoryId).orEmpty()
+                    if (current.startsWith("cafes_restaurants") || current.startsWith("entertainment")) continue
+                    categoryFor(key)?.let { if (it != item.categoryId) { dao.replaceAuto(item.id, it); done++ } }
                 }
             }
 
             val left = mutableListOf<ItemToCategorize>()
+            val aiOnly = mutableListOf<ItemToCategorize>()
             for (item in dao.uncategorizedItems()) {
+                if (item.id in venueFallback) { aiOnly += item; continue }
                 if (apply(item, ProductDictionary.keyFor(item.name))) continue
                 // Shared catalog: by barcode, then by name.
                 val fromCatalog = item.gtin?.let { products.byGtin(it, "CATALOG") }
@@ -114,7 +125,7 @@ class AutoCategorizer(
             val solved = HashSet<Long>()
             if (aiSettings.enabled) {
                 val ask = LinkedHashMap<String, MutableList<ItemToCategorize>>()
-                for (item in afterOff) {
+                for (item in afterOff + aiOnly) {
                     val name = item.normalizedName ?: continue
                     val cached = products.byName(name, "AI")
                     if (cached != null) { if (apply(item, cached.categoryKey)) solved += item.id }
@@ -151,6 +162,10 @@ class AutoCategorizer(
                         aiSettings.lastStatus = "Error: " + e.aiMessage() + "\nPaused until $until (\"Categorise now\" tries anyway)."
                     }
                 }
+            }
+            // Restaurant items the AI didn't decide (or couldn't be asked): the shop's rule.
+            for (item in aiOnly) {
+                if (item.id !in solved) venueFallback[item.id]?.let { apply(item, it) }
             }
             // Still unknown from a pharmacy: it's a pharmacy purchase.
             for (item in afterOff) {

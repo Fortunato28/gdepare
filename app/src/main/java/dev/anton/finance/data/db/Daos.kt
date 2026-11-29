@@ -19,7 +19,10 @@ data class ReceiptListRow(
     val note: String?,
     val storeName: String?,
     val merchantName: String?,
-    /** Category of the first item, if any. */
+    /**
+     * The receipt's main category: the top-level category (not the subcategory) with the most money
+     * among its items; on a tie, the one that comes first.
+     */
     val categoryName: String?,
     val categoryColor: Long?,
     val categoryIcon: String?,
@@ -54,12 +57,15 @@ interface ReceiptDao {
                r.note,
                s.name AS storeName,
                m.name AS merchantName,
-               (SELECT c.name FROM items i JOIN categories c ON c.id = i.categoryId
-                 WHERE i.receiptId = r.id ORDER BY i.position LIMIT 1) AS categoryName,
-               (SELECT c.color FROM items i JOIN categories c ON c.id = i.categoryId
-                 WHERE i.receiptId = r.id ORDER BY i.position LIMIT 1) AS categoryColor,
-               (SELECT c.icon FROM items i JOIN categories c ON c.id = i.categoryId
-                 WHERE i.receiptId = r.id ORDER BY i.position LIMIT 1) AS categoryIcon,
+               (SELECT t.name FROM items i JOIN categories c ON c.id = i.categoryId
+                 JOIN categories t ON t.id = COALESCE(c.parentId, c.id)
+                 WHERE i.receiptId = r.id GROUP BY t.id ORDER BY SUM(i.totalAmount) DESC, MIN(i.position) LIMIT 1) AS categoryName,
+               (SELECT t.color FROM items i JOIN categories c ON c.id = i.categoryId
+                 JOIN categories t ON t.id = COALESCE(c.parentId, c.id)
+                 WHERE i.receiptId = r.id GROUP BY t.id ORDER BY SUM(i.totalAmount) DESC, MIN(i.position) LIMIT 1) AS categoryColor,
+               (SELECT t.icon FROM items i JOIN categories c ON c.id = i.categoryId
+                 JOIN categories t ON t.id = COALESCE(c.parentId, c.id)
+                 WHERE i.receiptId = r.id GROUP BY t.id ORDER BY SUM(i.totalAmount) DESC, MIN(i.position) LIMIT 1) AS categoryIcon,
                (SELECT COUNT(*) FROM items i WHERE i.receiptId = r.id) AS itemCount,
                (SELECT COUNT(*) FROM receipt_photos p WHERE p.receiptId = r.id) AS photoCount,
                a.name AS accountName, a.color AS accountColor, a.icon AS accountIcon,
@@ -81,12 +87,15 @@ interface ReceiptDao {
                r.note,
                s.name AS storeName,
                m.name AS merchantName,
-               (SELECT c.name FROM items i JOIN categories c ON c.id = i.categoryId
-                 WHERE i.receiptId = r.id ORDER BY i.position LIMIT 1) AS categoryName,
-               (SELECT c.color FROM items i JOIN categories c ON c.id = i.categoryId
-                 WHERE i.receiptId = r.id ORDER BY i.position LIMIT 1) AS categoryColor,
-               (SELECT c.icon FROM items i JOIN categories c ON c.id = i.categoryId
-                 WHERE i.receiptId = r.id ORDER BY i.position LIMIT 1) AS categoryIcon,
+               (SELECT t.name FROM items i JOIN categories c ON c.id = i.categoryId
+                 JOIN categories t ON t.id = COALESCE(c.parentId, c.id)
+                 WHERE i.receiptId = r.id GROUP BY t.id ORDER BY SUM(i.totalAmount) DESC, MIN(i.position) LIMIT 1) AS categoryName,
+               (SELECT t.color FROM items i JOIN categories c ON c.id = i.categoryId
+                 JOIN categories t ON t.id = COALESCE(c.parentId, c.id)
+                 WHERE i.receiptId = r.id GROUP BY t.id ORDER BY SUM(i.totalAmount) DESC, MIN(i.position) LIMIT 1) AS categoryColor,
+               (SELECT t.icon FROM items i JOIN categories c ON c.id = i.categoryId
+                 JOIN categories t ON t.id = COALESCE(c.parentId, c.id)
+                 WHERE i.receiptId = r.id GROUP BY t.id ORDER BY SUM(i.totalAmount) DESC, MIN(i.position) LIMIT 1) AS categoryIcon,
                (SELECT COUNT(*) FROM items i WHERE i.receiptId = r.id) AS itemCount,
                (SELECT COUNT(*) FROM receipt_photos p WHERE p.receiptId = r.id) AS photoCount,
                a.name AS accountName, a.color AS accountColor, a.icon AS accountIcon,
@@ -115,12 +124,15 @@ interface ReceiptDao {
                r.note,
                s.name AS storeName,
                m.name AS merchantName,
-               (SELECT c.name FROM items i JOIN categories c ON c.id = i.categoryId
-                 WHERE i.receiptId = r.id ORDER BY i.position LIMIT 1) AS categoryName,
-               (SELECT c.color FROM items i JOIN categories c ON c.id = i.categoryId
-                 WHERE i.receiptId = r.id ORDER BY i.position LIMIT 1) AS categoryColor,
-               (SELECT c.icon FROM items i JOIN categories c ON c.id = i.categoryId
-                 WHERE i.receiptId = r.id ORDER BY i.position LIMIT 1) AS categoryIcon,
+               (SELECT t.name FROM items i JOIN categories c ON c.id = i.categoryId
+                 JOIN categories t ON t.id = COALESCE(c.parentId, c.id)
+                 WHERE i.receiptId = r.id GROUP BY t.id ORDER BY SUM(i.totalAmount) DESC, MIN(i.position) LIMIT 1) AS categoryName,
+               (SELECT t.color FROM items i JOIN categories c ON c.id = i.categoryId
+                 JOIN categories t ON t.id = COALESCE(c.parentId, c.id)
+                 WHERE i.receiptId = r.id GROUP BY t.id ORDER BY SUM(i.totalAmount) DESC, MIN(i.position) LIMIT 1) AS categoryColor,
+               (SELECT t.icon FROM items i JOIN categories c ON c.id = i.categoryId
+                 JOIN categories t ON t.id = COALESCE(c.parentId, c.id)
+                 WHERE i.receiptId = r.id GROUP BY t.id ORDER BY SUM(i.totalAmount) DESC, MIN(i.position) LIMIT 1) AS categoryIcon,
                (SELECT COUNT(*) FROM items i WHERE i.receiptId = r.id) AS itemCount,
                (SELECT COUNT(*) FROM receipt_photos p WHERE p.receiptId = r.id) AS photoCount,
                a.name AS accountName, a.color AS accountColor, a.icon AS accountIcon,

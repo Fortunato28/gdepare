@@ -74,6 +74,16 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+        <!-- adb-only developer commands (DUMP permission: only the shell or the system can send). -->
+        <receiver
+            android:name=".dev.DevCommandsReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="dev.anton.finance.SET_AI" />
+                <action android:name="dev.anton.finance.RECATEGORIZE" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

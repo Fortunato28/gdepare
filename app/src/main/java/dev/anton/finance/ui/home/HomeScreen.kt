@@ -275,10 +275,9 @@ private fun MonthSummary(state: HomeUiState, onClick: () -> Unit = {}) {
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.privateAmount(),
             )
-            // Each currency appears once: if the month's original amounts are already shown in a
-            // currency (e.g. RSD), its converted "≈ RSD" line would just repeat it.
-            val originalCurrencies = state.currentMonthTotals.keys.filter { it != state.mainCurrency }.toSet()
-            state.currentMonthSecondary.filter { it.complete && it.currency !in originalCurrencies }.forEach { c ->
+            // Only the currencies chosen in Settings → Currencies ("Show expenses in"): an expense in
+            // another currency (USD once) must not add that currency to the summary.
+            state.currentMonthSecondary.filter { it.complete }.forEach { c ->
                 Text(
                     "≈ " + Money.format(c.amount, c.currency),
                     style = MaterialTheme.typography.titleMedium,
@@ -286,16 +285,9 @@ private fun MonthSummary(state: HomeUiState, onClick: () -> Unit = {}) {
                     modifier = Modifier.privateAmount(),
                 )
             }
-            // Original amounts when anything was converted (or could not be).
+            // Rates missing for some amounts: the total above lists them by currency; say why.
             val showOriginal = state.currentMonthTotals.keys.any { it != state.mainCurrency }
-            if (showOriginal && converted != null) {
-                Text(
-                    formatTotals(state.currentMonthTotals),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.75f),
-                    modifier = Modifier.privateAmount(),
-                )
-            } else if (showOriginal) {
+            if (showOriginal && converted == null) {
                 Text(
                     stringResource(R.string.rates_missing),
                     style = MaterialTheme.typography.bodySmall,

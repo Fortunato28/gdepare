@@ -1,0 +1,186 @@
+package dev.anton.finance
+
+import android.content.Context
+import dev.anton.finance.accounts.AccountRepository
+import dev.anton.finance.data.CaptureRepository
+import dev.anton.finance.recurring.RecurringRepository
+import dev.anton.finance.recurring.RecurringWorker
+import dev.anton.finance.data.CategoryRepository
+import dev.anton.finance.data.PhotoStore
+import dev.anton.finance.data.ReceiptRepository
+import dev.anton.finance.data.db.FinanceDatabase
+import dev.anton.finance.fiscal.FetchScheduler
+import dev.anton.finance.fiscal.ReceiptFetcher
+import dev.anton.finance.rates.RatesRepository
+import dev.anton.finance.rates.RatesScheduler
+import dev.anton.finance.rates.RatesUpdater
+import dev.anton.finance.wallet.AppSettings
+import dev.anton.finance.wallet.PaymentReminders
+import dev.anton.finance.wallet.WalletListenerService
+import dev.anton.finance.wallet.WalletRepository
+import androidx.work.WorkManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+
+/** Manual dependency injection. One instance per process, owned by [FinanceApp]. */
+class AppContainer(private val context: Context) {
+    val database: FinanceDatabase = FinanceDatabase.create(context)
+    val receiptRepository = ReceiptRepository(
+        database.receiptDao(),
+        database.categoryDao(),
+        database.currencyDao(),
+    )
+    val categoryRepository = CategoryRepository(
+        database.categoryDao(), database.categorizeDao(),
+        resetToAuto = { autoCategorizer.reset(it) },
+        // My correction teaches the shared catalog too (if sharing is on); sent in the background.
+        onManual = { itemId, name, categoryId ->
+            val p = database.productDao()
+            if (itemId != null) {
+                p.shareableItem(itemId)?.let { sharedCatalog.queue(it.normalizedName, it.gtin, it.categoryKey, "manual") }
+            } else {
+                sharedCatalog.queue(name, null, p.keyOf(categoryId), "manual")
+            }
+            appScope.launch { runCatching { sharedCatalog.sendQueued() } }
+        },
+    )
+    val photoStore = PhotoStore(context)
+    val ocrRepository by lazy {
+        dev.anton.finance.ocr.OcrRepository(
+            database.ocrDao(), dev.anton.finance.ocr.OcrEngine(context), photoStore,
+            apply = { id, draft -> applyRecognized(id, draft) },
+        )
+    }
+
+    /** Recognised text -> receipt: products if they add up, category by my rules or the shop, default account. */
+    private suspend fun applyRecognized(id: Long, d: dev.anton.finance.ocr.ReceiptDraft) {
+        val total = d.total ?: return
+        val wallet = database.walletDao()
+        val shopGuess = d.shop?.let { dev.anton.finance.wallet.MerchantCategories.guessName(it) }
+            ?.let { wallet.categoryIdByName(it) }
+        // Products: my rule, else the dictionary (run below); unknown ones stay without a category.
+        // A receipt read without products is one item named after the shop: guess by the shop.
+        val fallback = shopGuess ?: wallet.categoryIdByName("Other")
+        suspend fun categoryFor(name: String) = wallet.ruleFor(dev.anton.finance.fiscal.ItemNames.normalize(name))
+        val useItems = d.items.isNotEmpty() && kotlin.math.abs(d.items.sumOf { it.total } - total) <= total / 100
+        val items = if (useItems) {
+            d.items.mapIndexed { i, it ->
+                val cat = categoryFor(it.name)
+                dev.anton.finance.data.db.ItemEntity(
+                    receiptId = id, position = i, name = it.name,
+                    normalizedName = dev.anton.finance.fiscal.ItemNames.normalize(it.name),
+                    quantity = it.quantity, unitPrice = it.unitPrice, totalAmount = it.total,
+                    categoryId = cat, categorySource = cat?.let { dev.anton.finance.data.db.CategorySource.RULE },
+                )
+            }
+        } else {
+            listOf(
+                dev.anton.finance.data.db.ItemEntity(
+                    receiptId = id, position = 0, name = d.shop ?: "Receipt", quantity = 1000,
+                    unitPrice = total, totalAmount = total, categoryId = fallback,
+                    categorySource = fallback?.let { dev.anton.finance.data.db.CategorySource.AUTO },
+                ),
+            )
+        }
+        val currency = d.currency ?: database.currencyDao().defaultCode() ?: "RSD"
+        database.receiptDao().applyRecognized(
+            id, total, currency,
+            d.date?.let { dev.anton.finance.util.Time.toEpochMillis(it, java.time.LocalTime.NOON) },
+            d.shop, database.accountDao().defaultId(), items,
+        )
+        autoCategorizer.run()
+    }
+    val photoCleaner by lazy { dev.anton.finance.storage.PhotoCleaner(database.photoDao(), photoStore) }
+    val fetchScheduler by lazy { FetchScheduler(WorkManager.getInstance(context)) }
+    val captureRepository by lazy {
+        CaptureRepository(database.captureDao(), photoStore, fetchScheduler) { receiptId ->
+            dev.anton.finance.ocr.OcrWorker.enqueue(WorkManager.getInstance(context), receiptId, delaySeconds = 20)
+        }
+    }
+
+    val ratesUpdater = RatesUpdater(database.ratesDao())
+    val ratesScheduler by lazy { RatesScheduler(WorkManager.getInstance(context)) }
+    val ratesRepository = RatesRepository(database.ratesDao()) { ratesScheduler }
+
+    val appSettings = AppSettings(context)
+    val drafts = dev.anton.finance.util.DraftStore(context)
+    val accountRepository by lazy { AccountRepository(database.accountDao(), { ratesRepository.observeConverter() }) }
+    val paymentReminders = PaymentReminders(context, appSettings)
+
+    /** Privacy mode, remembered between launches. */
+    val themeMode = kotlinx.coroutines.flow.MutableStateFlow(appSettings.themeMode)
+
+    fun setThemeMode(mode: dev.anton.finance.ui.theme.ThemeMode) {
+        appSettings.themeMode = mode
+        themeMode.value = mode
+    }
+
+    val uiScale = kotlinx.coroutines.flow.MutableStateFlow(appSettings.uiScale)
+
+    fun setUiScale(scale: Float) {
+        appSettings.uiScale = scale
+        uiScale.value = scale
+    }
+
+    val privacy = kotlinx.coroutines.flow.MutableStateFlow(appSettings.privacyMode)
+
+    fun setPrivacy(on: Boolean) {
+        appSettings.privacyMode = on
+        privacy.value = on
+    }
+    val walletRepository = WalletRepository(
+        database.walletDao(),
+        database.receiptDao(),
+        paymentReminders,
+        appSettings,
+        closeNotification = { WalletListenerService.close(it) },
+        onLinked = { receiptId, card -> accountRepository.assignFromCard(receiptId, card) },
+    )
+    val receiptFetcher = ReceiptFetcher(
+        database.fetchDao(),
+        onFetched = { receiptId ->
+            accountRepository.assignAfterDownload(receiptId)
+            walletRepository.matchAll()
+            autoCategorizer.run()
+        },
+    )
+
+    val exporter by lazy {
+        dev.anton.finance.export.Exporter(context, { database.openHelper }, database.openHelper.readableDatabase.version)
+    }
+
+    val developerNews by lazy { dev.anton.finance.news.DeveloperNews(context, notifyEnabled = { appSettings.notifyNews }) }
+
+    val aiSettings by lazy { dev.anton.finance.autocat.AiSettings(context) }
+    val sharedCatalog by lazy { dev.anton.finance.autocat.SharedCatalog(context, database.productDao()) }
+    val aiCategorizer by lazy { dev.anton.finance.autocat.AiCategorizer(aiSettings) }
+    val autoCategorizer by lazy {
+        dev.anton.finance.autocat.AutoCategorizer(
+            database.categorizeDao(), database.productDao(), dev.anton.finance.autocat.OpenFoodFacts(), aiCategorizer, aiSettings,
+            sharedCatalog,
+        )
+    }
+
+    /** App-wide scope for short background jobs that must outlive a screen. */
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    val recurringRepository by lazy {
+        RecurringRepository(database.recurringDao(), onCreated = { created ->
+            created.forEach { paymentReminders.showRecurringAdded(it.name, it.amount, it.currency, it.receiptId) }
+            walletRepository.matchAll()
+        })
+    }
+
+    /** Safety net: make sure every pending receipt has a download queued; link waiting card payments. */
+    fun enqueuePendingDownloads() {
+        appScope.launch {
+            database.fetchDao().pendingIds().forEach { fetchScheduler.enqueue(it) }
+            walletRepository.matchAll()
+            recurringRepository.createDue()
+        }
+        RecurringWorker.schedule(WorkManager.getInstance(context))
+        dev.anton.finance.storage.PhotoCleanupWorker.schedule(WorkManager.getInstance(context))
+    }
+}

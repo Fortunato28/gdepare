@@ -1,0 +1,26 @@
+# Privacy
+
+GdePare stores everything on your phone: the database, receipt photos, settings. There is no account, no server of ours that holds your data, no ads, no analytics and no crash reporting.
+
+The network is used only for the following, and only for the job described.
+
+| What | Where it goes | What is sent |
+|---|---|---|
+| Downloading a scanned receipt | The Serbian tax office (`suf.purs.gov.rs`) | The link from the receipt's QR code. The tax office already has this receipt. |
+| Exchange rates | jsDelivr / currency-api (Cloudflare Pages mirror) | A date. No amounts. |
+| Shared product catalog, download | GitHub / jsDelivr | Nothing (a file download, once a day). |
+| Shared product catalog, your corrections | The catalog collector (Cloudflare Worker) | Only if "Share my corrections" is on (on by default; Settings → AI product recognition): a normalised product name, its barcode and the category, with a random anonymous install ID, of which only a hash is stored. No prices, shops, dates or accounts. |
+| Open Food Facts | `world.openfoodfacts.org` | A product barcode. |
+| AI product recognition | The provider you choose, with your own key | Only if you switch it on: product names. Nothing else. |
+| Text recognition models | GitHub (`tesseract-ocr/tessdata_best`) | Nothing (a one-time download). Recognition runs on the phone; photos are not sent anywhere. |
+| News from the developer | GitHub / jsDelivr | Nothing (a file download, once a day). |
+| Feedback | Your own email app | Only when you press Send: your message, app version, phone model, Android version and language. Dictation uses the phone's speech recognition service. |
+| Export | Wherever you share or save the zip | Your whole database and photos, only to the place you pick. |
+
+**Never sent:** receipt photos, amounts, shops, accounts, balances, Google Wallet notifications.
+
+**Google Wallet notifications** are read on the phone, only if you grant notification access, to match card payments with receipts. Their text is stored in the local database.
+
+**Your AI key** is encrypted with the Android Keystore and never leaves the phone except in requests to the provider you chose.
+
+Every network use must be listed here and on the in-app About screen. A pull request that adds one without that will not be merged.

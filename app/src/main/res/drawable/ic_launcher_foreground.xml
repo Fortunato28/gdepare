@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon: the "peach bank" — a peach with a coin slot, a coin going in. Kept inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.76" android:scaleY="0.76" android:translateY="1">
+        <path android:pathData="M54,38 C36,30 22,48 28,66 C34,82 49,88 54,80 C59,88 74,82 80,66 C86,48 72,30 54,38Z" android:strokeColor="#FFC94E44" android:strokeWidth="2">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="54" android:startY="31" android:endX="54" android:endY="86"
+                    android:startColor="#FFFFC09A" android:endColor="#FFFF7A6B" />
+            </aapt:attr>
+        </path>
+        <path android:pathData="M54,42 q-5,19 0,38" android:strokeColor="#FFC94E44" android:strokeWidth="2.2" android:strokeLineCap="round" />
+        <path android:pathData="M56,36 q8,-12 20,-10 q-6,10 -20,10z" android:fillColor="#FF5DBB63" android:strokeColor="#FF2E7D32" android:strokeWidth="1.2" />
+        <group android:pivotX="41" android:pivotY="48" android:rotation="-12">
+            <path android:pathData="M36.7,46 h9.6 a1.7,1.7 0 0,1 0,3.4 h-9.6 a1.7,1.7 0 0,1 0,-3.4z" android:fillColor="#FF5A1E1E" />
+        </group>
+        <path android:pathData="M31,34 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0z" android:fillColor="#FFF5C542" android:strokeColor="#FFB9831A" android:strokeWidth="2" />
+        <path android:pathData="M34,70 a4,2.2 0 1,0 8,0 a4,2.2 0 1,0 -8,0z" android:fillColor="#FFFF5C7A" android:fillAlpha="0.5" />
+        <path android:pathData="M66,70 a4,2.2 0 1,0 8,0 a4,2.2 0 1,0 -8,0z" android:fillColor="#FFFF5C7A" android:fillAlpha="0.5" />
+    </group>
+</vector>

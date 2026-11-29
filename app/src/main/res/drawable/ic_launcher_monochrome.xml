@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed icon (Android 13+): one colour, the launcher tints it. Outline peach, filled leaf and coin. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.76" android:scaleY="0.76" android:translateY="1">
+        <path android:pathData="M54,38 C36,30 22,48 28,66 C34,82 49,88 54,80 C59,88 74,82 80,66 C86,48 72,30 54,38Z" android:strokeColor="#FFFFFFFF" android:strokeWidth="4" />
+        <path android:pathData="M54,42 q-5,19 0,38" android:strokeColor="#FFFFFFFF" android:strokeWidth="3.5" android:strokeLineCap="round" />
+        <path android:pathData="M56,36 q8,-12 20,-10 q-6,10 -20,10z" android:fillColor="#FFFFFFFF" />
+        <group android:pivotX="41" android:pivotY="48" android:rotation="-12">
+            <path android:pathData="M36.7,46 h9.6 a1.7,1.7 0 0,1 0,3.4 h-9.6 a1.7,1.7 0 0,1 0,-3.4z" android:fillColor="#FFFFFFFF" />
+        </group>
+        <path android:pathData="M31,34 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0z" android:fillColor="#FFFFFFFF" />
+    </group>
+</vector>

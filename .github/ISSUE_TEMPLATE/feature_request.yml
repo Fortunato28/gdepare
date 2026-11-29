@@ -1,0 +1,19 @@
+name: Feature request
+description: An idea to make GdePare better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would it solve?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+  - type: textarea
+    id: privacy
+    attributes:
+      label: Does it need the internet or new permissions?
+      description: GdePare keeps data on the phone; anything that sends data needs a good reason.

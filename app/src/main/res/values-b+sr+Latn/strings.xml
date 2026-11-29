@@ -405,7 +405,7 @@
     <string name="heat_tap">dodirnite kvadrat</string>
     <string name="feedback">Povratne informacije</string>
     <string name="feedback_sub">Recite šta ne radi ili šta da dodamo</string>
-    <string name="feedback_hint">Recite ili napišite šta nije u redu ili šta biste želeli. Otvoriće se vaša aplikacija za poštu sa spremnim pismom — šalje se sa vaše adrese.</string>
+    <string name="feedback_hint">Našli ste grešku? Treba vam funkcija? Ili obaveštenje banke/novčanika koje GdePare treba da nauči da čita i na njega reaguje? Recite ili napišite ovde i priložite snimke ekrana. Otvoriće se vaša aplikacija za poštu sa spremnim pismom — šalje se sa vaše adrese.</string>
     <string name="feedback_speak">Govori</string>
     <string name="feedback_speak_prompt">Recite šta se desilo</string>
     <string name="feedback_text">Vaša poruka</string>
@@ -432,7 +432,7 @@
     <string name="about_data_ocr_t">📷 Prepoznavanje teksta</string>
     <string name="about_data_ocr">Radi na telefonu. Modeli za prepoznavanje preuzimaju se jednom sa GitHub-a; fotografije se nikud ne šalju.</string>
     <string name="about_data_feedback_t">💬 Povratne informacije</string>
-    <string name="about_data_feedback">Samo kad pritisnete „Pošalji“: vaša poruka, verzija aplikacije, model telefona, verzija Android-a i jezik — preko vaše aplikacije za poštu. Govor prepoznaje govorni servis telefona (Google).</string>
+    <string name="about_data_feedback">Samo kad pritisnete „Pošalji“: vaša poruka i priložene slike, verzija aplikacije, model telefona, verzija Android-a i jezik — preko vaše aplikacije za poštu. Govor prepoznaje govorni servis telefona (Google).</string>
     <string name="about_data_never">Nikad se ne šalju: fotografije računa, iznosi, prodavnice, računi, stanja, vaša obaveštenja Google Wallet-a.</string>
     <string name="feedback_listening">Slušam… govorite</string>
     <string name="feedback_stop">Stop</string>
@@ -501,4 +501,6 @@
     <string name="button_manual_sub">Ručni trošak jednim dodirom</string>
     <string name="button_gallery">Dugme galerije na „Troškovima“</string>
     <string name="button_gallery_sub">Uvoz fotografije računa sa telefona</string>
+    <string name="feedback_add_pictures">Dodaj snimke ekrana ili fotografije (%1$d od %2$d)</string>
+    <string name="feedback_pictures_privacy">Na snimcima ekrana mogu biti vaši iznosi: prvo uključite režim privatnosti (👁) ili ih isecite.</string>
 </resources>

@@ -29,6 +29,53 @@ object Feedback {
         append("Language: ${language.ifEmpty { java.util.Locale.getDefault().toLanguageTag() }}")
     }
 
+    const val MAX_PICTURES = 5
+
+    /**
+     * With pictures: ACTION_SEND_MULTIPLE limited to email apps (the mailto: selector); the images
+     * are our own copies shared read-only through the FileProvider.
+     */
+    fun intentWithPictures(subject: String, body: String, pictures: List<Uri>): Intent =
+        Intent(Intent.ACTION_SEND_MULTIPLE)
+            .setType("image/jpeg")
+            .putExtra(Intent.EXTRA_EMAIL, arrayOf(ADDRESS))
+            .putExtra(Intent.EXTRA_SUBJECT, subject)
+            .putExtra(Intent.EXTRA_TEXT, body)
+            .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(pictures))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            .apply {
+                clipData = android.content.ClipData.newRawUri(null, pictures.first()).also { c ->
+                    pictures.drop(1).forEach { c.addItem(android.content.ClipData.Item(it)) }
+                }
+                selector = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
+            }
+
+    /**
+     * Copies the picked pictures into cacheDir/feedback as JPEGs of at most 1600 px (smaller email,
+     * no originals' metadata such as location) and returns FileProvider links to them.
+     */
+    suspend fun preparePictures(context: android.content.Context, picked: List<Uri>): List<Uri> =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val dir = java.io.File(context.cacheDir, "feedback").apply { deleteRecursively(); mkdirs() }
+            picked.mapIndexedNotNull { i, uri ->
+                runCatching {
+                    val src = android.graphics.ImageDecoder.createSource(context.contentResolver, uri)
+                    val bitmap = android.graphics.ImageDecoder.decodeBitmap(src) { decoder, info, _ ->
+                        val longest = maxOf(info.size.width, info.size.height)
+                        if (longest > 1600) {
+                            val k = 1600f / longest
+                            decoder.setTargetSize((info.size.width * k).toInt(), (info.size.height * k).toInt())
+                        }
+                        decoder.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
+                    }
+                    val file = java.io.File(dir, "picture-${i + 1}.jpg")
+                    file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, it) }
+                    bitmap.recycle()
+                    androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+                }.getOrNull()
+            }
+        }
+
     /** mailto: with address, subject and body both in the URI and in extras (email apps read one or the other). */
     fun intent(subject: String, body: String): Intent {
         val uri = Uri.parse("mailto:$ADDRESS?subject=${Uri.encode(subject)}&body=${Uri.encode(body)}")

@@ -392,7 +392,7 @@
     <string name="heat_tap">tap a square</string>
     <string name="feedback">Feedback</string>
     <string name="feedback_sub">Tell what went wrong or what to add</string>
-    <string name="feedback_hint">Say or type what went wrong or what you would like. It opens your email app with the letter ready; it is sent from your own address.</string>
+    <string name="feedback_hint">Found a bug? Want a feature? Or a bank/wallet notification GdePare should learn to read and react to? Say or type it here and add screenshots. It opens your email app with the letter ready; it is sent from your own address.</string>
     <string name="feedback_speak">Speak</string>
     <string name="feedback_speak_prompt">Tell what happened</string>
     <string name="feedback_text">Your message</string>
@@ -419,7 +419,7 @@
     <string name="about_data_ocr_t">📷 Text recognition</string>
     <string name="about_data_ocr">Runs on the phone. The recognition models are downloaded from GitHub once; photos are not sent anywhere.</string>
     <string name="about_data_feedback_t">💬 Feedback</string>
-    <string name="about_data_feedback">Only when you press Send: your message, app version, phone model, Android version and language, through your own email app. Speech is recognised by the phone\'s speech service (Google).</string>
+    <string name="about_data_feedback">Only when you press Send: your message and the pictures you attach, app version, phone model, Android version and language, through your own email app. Speech is recognised by the phone\'s speech service (Google).</string>
     <string name="about_data_never">Never sent: receipt photos, amounts, shops, accounts, balances, your Google Wallet notifications.</string>
     <string name="feedback_listening">Listening… speak now</string>
     <string name="feedback_stop">Stop</string>
@@ -487,4 +487,6 @@
     <string name="button_manual_sub">Add an expense by hand in one tap</string>
     <string name="button_gallery">Gallery button on Expenses</string>
     <string name="button_gallery_sub">Import a receipt photo from the phone</string>
+    <string name="feedback_add_pictures">Add screenshots or photos (%1$d of %2$d)</string>
+    <string name="feedback_pictures_privacy">Screenshots can show your amounts: turn on privacy mode (👁) first, or crop them.</string>
 </resources>

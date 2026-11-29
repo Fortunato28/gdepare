@@ -420,7 +420,7 @@
     <string name="heat_tap">нажмите на клетку</string>
     <string name="feedback">Обратная связь</string>
     <string name="feedback_sub">Расскажите, что не так или что добавить</string>
-    <string name="feedback_hint">Скажите или напишите, что пошло не так или чего не хватает. Откроется ваше почтовое приложение с готовым письмом — оно уйдёт с вашего адреса.</string>
+    <string name="feedback_hint">Нашли баг? Нужна функция? Или уведомление банка/кошелька, которое GdePare должно научиться читать и на которое реагировать? Скажите или напишите здесь и приложите скриншоты. Откроется ваше почтовое приложение с готовым письмом — оно уйдёт с вашего адреса.</string>
     <string name="feedback_speak">Сказать</string>
     <string name="feedback_speak_prompt">Расскажите, что случилось</string>
     <string name="feedback_text">Ваше сообщение</string>
@@ -447,7 +447,7 @@
     <string name="about_data_ocr_t">📷 Распознавание текста</string>
     <string name="about_data_ocr">Работает на телефоне. Модели распознавания один раз загружаются с GitHub; фото никуда не отправляются.</string>
     <string name="about_data_feedback_t">💬 Обратная связь</string>
-    <string name="about_data_feedback">Только когда вы нажимаете «Отправить»: ваше сообщение, версия приложения, модель телефона, версия Android и язык — через ваше почтовое приложение. Речь распознаёт речевой сервис телефона (Google).</string>
+    <string name="about_data_feedback">Только когда вы нажимаете «Отправить»: ваше сообщение и приложенные картинки, версия приложения, модель телефона, версия Android и язык — через ваше почтовое приложение. Речь распознаёт речевой сервис телефона (Google).</string>
     <string name="about_data_never">Никогда не отправляются: фото чеков, суммы, магазины, счета, балансы, ваши уведомления Google Wallet.</string>
     <string name="feedback_listening">Слушаю… говорите</string>
     <string name="feedback_stop">Стоп</string>
@@ -517,4 +517,6 @@
     <string name="button_manual_sub">Ручная трата одним нажатием</string>
     <string name="button_gallery">Кнопка галереи на «Тратах»</string>
     <string name="button_gallery_sub">Загрузить фото чека с телефона</string>
+    <string name="feedback_add_pictures">Добавить скриншоты или фото (%1$d из %2$d)</string>
+    <string name="feedback_pictures_privacy">На скриншотах могут быть ваши суммы: сначала включите режим приватности (👁) или обрежьте их.</string>
 </resources>

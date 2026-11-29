@@ -14,7 +14,7 @@ The network is used only for the following, and only for the job described.
 | AI product recognition | The provider you choose, with your own key | Only if you switch it on: product names. Nothing else. |
 | Text recognition models | GitHub (`tesseract-ocr/tessdata_best`) | Nothing (a one-time download). Recognition runs on the phone; photos are not sent anywhere. |
 | News from the developer | GitHub / jsDelivr | Nothing (a file download, once a day). |
-| Feedback | Your own email app | Only when you press Send: your message, app version, phone model, Android version and language. Dictation uses the phone's speech recognition service. |
+| Feedback | Your own email app | Only when you press Send: your message, the pictures you attach (re-encoded, without photo metadata), app version, phone model, Android version and language. Dictation uses the phone's speech recognition service. |
 | Export | Wherever you share or save the zip | Your whole database and photos, only to the place you pick. |
 
 **Never sent:** receipt photos, amounts, shops, accounts, balances, Google Wallet notifications.

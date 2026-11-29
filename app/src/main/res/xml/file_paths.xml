@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the export folder is shareable (Settings -> Export). -->
+<!-- Shareable: the export zip and feedback pictures, nothing else. -->
 <paths>
     <cache-path name="exports" path="exports/" />
+    <!-- Copies of pictures attached to feedback. -->
+    <cache-path name="feedback" path="feedback/" />
 </paths>

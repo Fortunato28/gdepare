@@ -38,6 +38,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.layout.size
+import kotlinx.coroutines.launch
 import dev.anton.finance.R
 import dev.anton.finance.wallet.AppSettings
 
@@ -92,13 +95,27 @@ fun FeedbackScreen(settings: AppSettings, language: String, onBack: () -> Unit) 
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) startListening() else Toast.makeText(context, micDenied, Toast.LENGTH_LONG).show()
     }
+    // Pictures to attach (screenshots of a bug, a notification to learn); kept as strings to survive rotation.
+    var pictures by rememberSaveable { mutableStateOf(listOf<String>()) }
+    val pickPictures = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia(Feedback.MAX_PICTURES),
+    ) { uris -> pictures = (pictures + uris.map { it.toString() }).distinct().take(Feedback.MAX_PICTURES) }
+    val sendScope = androidx.compose.runtime.rememberCoroutineScope()
+
     fun send() {
         when {
-            field.text.isBlank() -> Toast.makeText(context, empty, Toast.LENGTH_SHORT).show()
+            field.text.isBlank() && pictures.isEmpty() -> Toast.makeText(context, empty, Toast.LENGTH_SHORT).show()
             left <= 0 -> Toast.makeText(context, limitReached, Toast.LENGTH_LONG).show()
-            else -> try {
-                context.startActivity(Feedback.intent(subject, Feedback.body(field.text, language)))
+            else -> sendScope.launch { try {
+                val body = Feedback.body(field.text, language)
+                val attached = if (pictures.isEmpty()) emptyList()
+                else Feedback.preparePictures(context, pictures.map(android.net.Uri::parse))
+                context.startActivity(
+                    if (attached.isEmpty()) Feedback.intent(subject, body)
+                    else Feedback.intentWithPictures(subject, body, attached),
+                )
                 field = androidx.compose.ui.text.input.TextFieldValue("")
+                pictures = emptyList()
                 // Counted when the email app opens: GdePare can't see whether the letter was sent.
                 val month = Feedback.monthKey()
                 val used = if (settings.feedbackMonth == month) settings.feedbackCount else 0
@@ -107,7 +124,7 @@ fun FeedbackScreen(settings: AppSettings, language: String, onBack: () -> Unit) 
                 left = Feedback.left(month, used + 1)
             } catch (_: ActivityNotFoundException) {
                 Toast.makeText(context, noEmailApp, Toast.LENGTH_LONG).show()
-            }
+            } }
         }
     }
 
@@ -164,6 +181,39 @@ fun FeedbackScreen(settings: AppSettings, language: String, onBack: () -> Unit) 
                 label = { Text(stringResource(R.string.feedback_text)) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 320.dp),
             )
+            // Pictures: thumbnails with ✕, and the button to add more.
+            if (pictures.isNotEmpty()) {
+                androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(pictures.size) { i ->
+                        androidx.compose.foundation.layout.Box {
+                            Thumbnail(pictures[i])
+                            androidx.compose.material3.SmallFloatingActionButton(
+                                onClick = { pictures = pictures - pictures[i] },
+                                modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(2.dp)
+                                    .size(28.dp),
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            ) { Text("✕", style = MaterialTheme.typography.labelMedium) }
+                        }
+                    }
+                }
+            }
+            if (pictures.size < Feedback.MAX_PICTURES) {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = {
+                        pickPictures.launch(
+                            androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("🖼️  " + stringResource(R.string.feedback_add_pictures, pictures.size, Feedback.MAX_PICTURES)) }
+            }
+            if (pictures.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.feedback_pictures_privacy),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Text(
                 stringResource(R.string.feedback_left, left, Feedback.MONTHLY_LIMIT),
                 style = MaterialTheme.typography.bodySmall,
@@ -195,6 +245,31 @@ private fun speechErrorText(): (Int) -> String {
             SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT, SpeechRecognizer.ERROR_SERVER -> network
             SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> mic
             else -> other.replace("%1\$s", code.toString())
+        }
+    }
+}
+
+/** A small preview of a picked picture (decoded small, off the main thread). */
+@Composable
+private fun Thumbnail(uri: String) {
+    val context = LocalContext.current
+    var bitmap by remember(uri) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    androidx.compose.runtime.LaunchedEffect(uri) {
+        bitmap = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                context.contentResolver.loadThumbnail(android.net.Uri.parse(uri), android.util.Size(240, 240), null).asImageBitmap()
+            }.getOrNull()
+        }
+    }
+    androidx.compose.material3.Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier.size(96.dp),
+    ) {
+        bitmap?.let {
+            androidx.compose.foundation.Image(
+                it, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.size(96.dp),
+            )
         }
     }
 }

@@ -154,6 +154,11 @@ fun CategoryPicker(
     rows: Int = 2,
     /** Shows a "+" tile: a new top-level category, or a new subcategory inside an open category. */
     onCreate: ((name: String, parentId: Long?, icon: String?, color: Long?) -> Unit)? = null,
+    /**
+     * Opening a category also picks it (its subcategories are an optional refinement). Off where
+     * a pick closes the picker (bottom sheets): there "All …" picks the category itself.
+     */
+    selectOnOpen: Boolean = true,
 ) {
     val byId = categories.associateBy { it.id }
     val selectedParent = selectedId?.let { byId[it]?.parentId }
@@ -176,26 +181,16 @@ fun CategoryPicker(
                 onSelect = { c ->
                     when {
                         c.id == NEW_CATEGORY_ID -> creatingIn = 0L
-                        categories.any { it.parentId == c.id } -> openParent = c.id
+                        // Every category opens when subcategories can be added ("All …" + "＋"), like one that has them.
+                        onCreate != null || categories.any { it.parentId == c.id } -> {
+                            openParent = c.id
+                            if (selectOnOpen) onSelect(c)
+                        }
                         else -> onSelect(c)
                     }
                 },
                 rows = rows,
             )
-            // A category without subcategories is picked at once and never opens: offer to add one here.
-            val picked = selectedId?.let { byId[it] }
-            if (onCreate != null && picked != null && picked.parentId == null && categories.none { it.parentId == picked.id }) {
-                androidx.compose.material3.TextButton(
-                    onClick = { creatingIn = picked.id },
-                    modifier = Modifier.padding(top = 4.dp),
-                ) {
-                    Text(
-                        "＋  " + androidx.compose.ui.res.stringResource(
-                            dev.anton.finance.R.string.add_subcategory_to, "${picked.icon.orEmpty()} ${picked.name}".trim(),
-                        ),
-                    )
-                }
-            }
         } else {
             Row(
                 Modifier

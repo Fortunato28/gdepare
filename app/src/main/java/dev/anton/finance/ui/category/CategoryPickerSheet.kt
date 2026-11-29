@@ -44,6 +44,7 @@ fun CategoryPickerSheet(
                 categories, selectedId, onPick, Modifier.padding(top = 8.dp), rows = 3,
                 // "+": create a category on the spot and pick it, like choosing an existing one.
                 onCreate = rememberCategoryCreator(onPick),
+                selectOnOpen = false,
             )
         }
     }

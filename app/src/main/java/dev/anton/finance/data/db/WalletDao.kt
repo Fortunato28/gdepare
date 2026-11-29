@@ -16,7 +16,7 @@ interface WalletDao {
     @Query("SELECT * FROM wallet_payments WHERE id = :id")
     suspend fun payment(id: Long): WalletPaymentEntity?
 
-    @Query("SELECT * FROM wallet_payments ORDER BY postedAt DESC")
+    @Query("SELECT * FROM wallet_payments WHERE status != 'DUPLICATE' ORDER BY postedAt DESC")
     fun observeAll(): Flow<List<WalletPaymentEntity>>
 
     @Query("SELECT COUNT(*) FROM wallet_payments WHERE status = 'UNMATCHED'")
@@ -59,6 +59,42 @@ interface WalletDao {
     @Transaction
     suspend fun matchAll(): List<Long> = unmatchedIds().filter { match(it) != null }
 
+    // ---- the same transaction notified again (Google Wallet updates its notification) ----
+
+    /** The payment this notification already belongs to: same Wallet notification, amount and currency, within a day. */
+    @Query(
+        """
+        SELECT * FROM wallet_payments
+        WHERE notificationKey = :key AND amount = :amount AND currency = :currency AND status != 'DUPLICATE'
+          AND ABS(postedAt - :at) <= $SAME_TRANSACTION_MS
+        ORDER BY postedAt LIMIT 1
+        """,
+    )
+    suspend fun sameTransaction(key: String, amount: Long, currency: String, at: Long): WalletPaymentEntity?
+
+    @Query("SELECT * FROM wallet_payments WHERE notificationKey IS NOT NULL AND amount IS NOT NULL AND status != 'DUPLICATE' ORDER BY postedAt, id")
+    suspend fun paymentsWithKeys(): List<WalletPaymentEntity>
+
+    @Query("UPDATE wallet_payments SET merchant = :merchant WHERE id = :id")
+    suspend fun setMerchant(id: Long, merchant: String)
+
+    /** A "no receipt" expense made from this payment takes the better merchant name. */
+    @Query("UPDATE receipts SET note = :name WHERE id = :receiptId AND source = 'WALLET'")
+    suspend fun renameWalletReceipt(receiptId: Long, name: String)
+
+    @Query(
+        "UPDATE items SET name = :name, normalizedName = :pattern WHERE receiptId = :receiptId " +
+            "AND (SELECT source FROM receipts WHERE id = :receiptId) = 'WALLET'",
+    )
+    suspend fun renameWalletItem(receiptId: Long, name: String, pattern: String)
+
+    /** Only a guessed category (not one I chose) is replaced by a better guess. */
+    @Query(
+        "UPDATE items SET categoryId = :categoryId WHERE receiptId = :receiptId AND categorySource = 'RULE' " +
+            "AND (SELECT source FROM receipts WHERE id = :receiptId) = 'WALLET'",
+    )
+    suspend fun setWalletCategory(receiptId: Long, categoryId: Long)
+
     // ---- guessing a category for a payment without a receipt ----
 
     @Query("SELECT categoryId FROM category_rules WHERE pattern = :pattern")
@@ -91,6 +127,9 @@ interface WalletDao {
     companion object {
         /** Terminal time vs fiscal time differ by 1-2 minutes; manual entries can be a bit later. */
         const val MATCH_WINDOW_MS = 30 * 60 * 1000L
+
+        /** Wallet updates its notification within minutes to hours; a day is a safe bound. */
+        const val SAME_TRANSACTION_MS = 24 * 60 * 60 * 1000L
 
         /** A subscription is created at noon of its due date; the bank may charge any time around it. */
         const val RECURRING_WINDOW_MS = 36 * 60 * 60 * 1000L

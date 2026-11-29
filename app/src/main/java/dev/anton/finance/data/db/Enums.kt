@@ -53,4 +53,11 @@ enum class PaymentStatus {
 
     /** I said this payment needs no receipt. */
     IGNORED,
+
+    /**
+     * Not a payment of its own: Google Wallet updated a notification it had already shown (same
+     * notification, amount and card, usually with a nicer merchant name). The row keeps the raw text;
+     * the first row of that notification is the payment and takes the better name.
+     */
+    DUPLICATE,
 }

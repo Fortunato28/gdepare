@@ -43,7 +43,8 @@ object MerchantCategories {
         "mcdonald" to "Fast food", "kfc" to "Fast food", "burger" to "Fast food", "subway" to "Fast food",
         "pizza" to "Fast food", "starbucks" to "Coffee", "coffee" to "Coffee", "caffe" to "Coffee",
         "cafe" to "Coffee", "kafe" to "Coffee", "restoran" to "Restaurants", "restaurant" to "Restaurants",
-        "kafana" to "Restaurants", "bistro" to "Restaurants", "grill" to "Restaurants", "pub" to "Bars & nightlife",
+        "kafana" to "Restaurants", "pizzeria" to "Restaurants", "trattoria" to "Restaurants", "osteria" to "Restaurants",
+        "cocktail" to "Bars & nightlife", "bistro" to "Restaurants", "grill" to "Restaurants", "pub" to "Bars & nightlife",
         "club" to "Bars & nightlife",
         // training, fun
         "gym" to "Training", "fitness" to "Training", "teretana" to "Training", "sportsk" to "Training",

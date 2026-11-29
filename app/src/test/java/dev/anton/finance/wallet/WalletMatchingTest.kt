@@ -174,3 +174,86 @@ class WalletMatchingTest {
         assertEquals(PaymentStatus.IGNORED, db.walletDao().payment(1)!!.status)
     }
 }
+
+/** Google Wallet re-posts a notification with a nicer merchant name ~30 min later (real case, 29.11.2026). */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [35], application = android.app.Application::class)
+class WalletSameTransactionTest {
+    private lateinit var db: FinanceDatabase
+    private lateinit var repo: WalletRepository
+    private val t0 = Instant.parse("2026-11-29T15:13:43Z").toEpochMilli()
+    private val key = "0|com.google.android.apps.walletnfcrel|1001|144149196|10390"
+    private val text = "RSD 2,380.00 with TBC CARD VISA GOLD ••4821"
+
+    @Before
+    fun setUp() {
+        val ctx = ApplicationProvider.getApplicationContext<android.app.Application>()
+        db = Room.inMemoryDatabaseBuilder(ctx, FinanceDatabase::class.java).allowMainThreadQueries().build()
+        val settings = AppSettings(ctx)
+        repo = WalletRepository(db.walletDao(), db.receiptDao(), PaymentReminders(ctx, settings), settings, clock = { 1 })
+    }
+
+    @After
+    fun tearDown() = db.close()
+
+    private fun notify(title: String, at: Long, k: String = key) = runBlocking {
+        repo.onNotification(WalletRepository.WALLET_PACKAGE, at, title, text, null, k)
+    }
+
+    private fun all() = runBlocking { db.walletDao().observeAll().first() }
+
+    @Test
+    fun updatedNotificationIsTheSamePaymentWithTheBetterName() = runBlocking {
+        notify("PIETRA VRACAR", t0)
+        notify("Pietra Pizzeria & Cocktail Bar", t0 + 33 * 60_000)
+        val list = all()
+        assertEquals(1, list.size)
+        assertEquals("Pietra Pizzeria & Cocktail Bar", list[0].merchant)
+        assertEquals(1, db.walletDao().observeUnmatchedCount().first())
+    }
+
+    @Test
+    fun anotherPaymentWithTheSameAmountStaysSeparate() = runBlocking {
+        notify("PIETRA VRACAR", t0)
+        notify("PIETRA VRACAR", t0 + 10 * 60_000, k = "0|com.google.android.apps.walletnfcrel|1001|99|10390")
+        assertEquals(2, all().size)
+    }
+
+    @Test
+    fun noReceiptExpenseIsRenamedAndRecategorised() = runBlocking {
+        dev.anton.finance.data.db.Seed.seedAll(db.openHelper.writableDatabase) // starter categories
+        notify("PIETRA VRACAR", t0)
+        val paymentId = all().single().id
+        val receiptId = repo.addWithoutReceipt(paymentId)!!.receiptId
+        notify("Pietra Pizzeria & Cocktail Bar", t0 + 33 * 60_000)
+        val item = db.receiptDao().itemsOf(receiptId).single()
+        assertEquals("Pietra Pizzeria & Cocktail Bar", item.name)
+        assertEquals("Pietra Pizzeria & Cocktail Bar", db.captureDao().receipt(receiptId)!!.note)
+        val cafes = db.walletDao().categoryIdByName("Restaurants")
+        assertEquals(cafes, item.categoryId)
+    }
+
+    @Test
+    fun duplicatesSavedBeforeTheFixAreMerged() = runBlocking {
+        val dao = db.walletDao()
+        fun row(title: String, at: Long, status: PaymentStatus, receiptId: Long?) = runBlocking {
+            dao.insert(
+                dev.anton.finance.data.db.WalletPaymentEntity(
+                    packageName = WalletRepository.WALLET_PACKAGE, postedAt = at, title = title, text = text, bigText = null,
+                    merchant = title, amount = 238000, currency = "RSD", card = "TBC CARD VISA GOLD ••4821",
+                    status = status, receiptId = receiptId, notificationKey = key, createdAt = at,
+                ),
+            )
+        }
+        val receipt = db.captureDao().insertReceipt(ReceiptEntity(source = ReceiptSource.CAMERA, status = ReceiptStatus.PENDING, createdAt = 1))
+        row("PIETRA VRACAR", t0, PaymentStatus.MATCHED, receipt)
+        row("Pietra Pizzeria & Cocktail Bar", t0 + 33 * 60_000, PaymentStatus.UNMATCHED, null)
+        repo.mergeDuplicates()
+        val list = all()
+        assertEquals(1, list.size)
+        assertEquals(PaymentStatus.MATCHED, list[0].status)
+        assertEquals(receipt, list[0].receiptId)
+        assertEquals("Pietra Pizzeria & Cocktail Bar", list[0].merchant)
+        assertEquals(0, dao.observeUnmatchedCount().first())
+    }
+}

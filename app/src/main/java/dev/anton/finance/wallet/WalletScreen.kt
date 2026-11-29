@@ -248,6 +248,7 @@ internal fun PaymentRow(
                     )
                     TextButton(onClick = onOpenReceipt) { Text(stringResource(R.string.open_receipt)) }
                 }
+                PaymentStatus.DUPLICATE -> {}
                 PaymentStatus.IGNORED -> {
                     Text(
                         stringResource(R.string.payment_ignored),

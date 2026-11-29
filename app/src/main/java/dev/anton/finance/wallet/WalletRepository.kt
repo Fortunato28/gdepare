@@ -43,6 +43,23 @@ class WalletRepository(
         val parsed = WalletNotificationParser.parse(title, bigText ?: text)
             ?: WalletNotificationParser.parse(title, text)
             ?: return false
+        // Google Wallet re-posts the same notification (often with a nicer merchant name): same payment.
+        if (notificationKey != null && parsed.amount != null && parsed.currency != null) {
+            dao.sameTransaction(notificationKey, parsed.amount, parsed.currency, postedAt)?.let { original ->
+                dao.insert(
+                    WalletPaymentEntity(
+                        packageName = packageName, postedAt = postedAt, title = title, text = text, bigText = bigText,
+                        merchant = parsed.merchant, amount = parsed.amount, currency = parsed.currency, card = parsed.card,
+                        status = PaymentStatus.DUPLICATE, notificationKey = notificationKey, createdAt = clock(),
+                    ),
+                )
+                takeBetterName(original, parsed.merchant)
+                if (settings.closeWalletAlways || (original.status == PaymentStatus.MATCHED && settings.closeWalletWhenMatched)) {
+                    closeNotification(notificationKey)
+                }
+                return true
+            }
+        }
         val id = dao.insert(
             WalletPaymentEntity(
                 packageName = packageName,
@@ -69,6 +86,52 @@ class WalletRepository(
             }
         }
         return true
+    }
+
+    /**
+     * The same payment got a (usually better) merchant name: "PIETRA VRACAR" -> "Pietra Pizzeria & Cocktail Bar".
+     * The payment takes it; a "no receipt" expense made from it is renamed and, unless I chose its
+     * category myself (a rule for the merchant), gets the category guessed from the new name.
+     * A reminder still on screen is refreshed with the new name.
+     */
+    private suspend fun takeBetterName(original: WalletPaymentEntity, newName: String?) {
+        val name = newName?.trim().orEmpty()
+        if (name.isEmpty() || name == original.merchant) return
+        // Guess before renaming, or the payment's own expense would "teach" its old category back.
+        val better = original.receiptId?.let { guessCategory(name) }
+        dao.setMerchant(original.id, name)
+        original.receiptId?.let { receiptId ->
+            val chosenByMe = original.merchant?.let { dao.ruleFor(MerchantCategories.rulePattern(it)) } != null
+            dao.renameWalletReceipt(receiptId, name)
+            dao.renameWalletItem(receiptId, name, MerchantCategories.rulePattern(name))
+            if (!chosenByMe && better != null) dao.setWalletCategory(receiptId, better)
+        }
+        if (original.status == PaymentStatus.UNMATCHED) dao.payment(original.id)?.let { reminders.show(it) }
+    }
+
+    /**
+     * Once at start: payments saved twice before this was handled become one (the first keeps the
+     * link to a receipt, whichever of the two had it, and the better name; the later one is DUPLICATE).
+     */
+    suspend fun mergeDuplicates() {
+        val kept = mutableListOf<WalletPaymentEntity>()
+        for (p in dao.paymentsWithKeys()) {
+            val original = kept.firstOrNull {
+                it.notificationKey == p.notificationKey && it.amount == p.amount && it.currency == p.currency &&
+                    kotlin.math.abs(it.postedAt - p.postedAt) <= WalletDao.SAME_TRANSACTION_MS
+            }
+            if (original == null) { kept += p; continue }
+            var first = original
+            if (original.receiptId == null && p.receiptId != null) {
+                dao.setStatus(original.id, p.status, p.receiptId)
+                first = original.copy(status = p.status, receiptId = p.receiptId)
+                kept[kept.indexOf(original)] = first
+            }
+            dao.setStatus(p.id, PaymentStatus.DUPLICATE, null)
+            reminders.cancel(p.id)
+            takeBetterName(first, p.merchant)
+            dao.payment(first.id)?.let { kept[kept.indexOf(first)] = it }
+        }
     }
 
     /** After a receipt was downloaded or added: link waiting payments and clear their reminders. */

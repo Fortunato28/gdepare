@@ -497,4 +497,5 @@
     <string name="new_subcategory">Nova potkategorija</string>
     <string name="new_subcategory_in">Nova u „%1$s“</string>
     <string name="create">Napravi</string>
+    <string name="add_subcategory_to">Dodaj potkategoriju u „%1$s“</string>
 </resources>

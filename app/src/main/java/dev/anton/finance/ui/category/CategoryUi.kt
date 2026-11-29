@@ -182,6 +182,20 @@ fun CategoryPicker(
                 },
                 rows = rows,
             )
+            // A category without subcategories is picked at once and never opens: offer to add one here.
+            val picked = selectedId?.let { byId[it] }
+            if (onCreate != null && picked != null && picked.parentId == null && categories.none { it.parentId == picked.id }) {
+                androidx.compose.material3.TextButton(
+                    onClick = { creatingIn = picked.id },
+                    modifier = Modifier.padding(top = 4.dp),
+                ) {
+                    Text(
+                        "＋  " + androidx.compose.ui.res.stringResource(
+                            dev.anton.finance.R.string.add_subcategory_to, "${picked.icon.orEmpty()} ${picked.name}".trim(),
+                        ),
+                    )
+                }
+            }
         } else {
             Row(
                 Modifier

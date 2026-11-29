@@ -91,6 +91,7 @@ fun HomeScreen(
     onScanResultShown: () -> Unit,
     /** Settings → "Add buttons on Expenses": off = only the Scan button. */
     showAddButtons: Boolean = true,
+    showGalleryButton: Boolean = true,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var selected by rememberSaveable { mutableStateOf(setOf<Long>()) }
@@ -173,9 +174,9 @@ fun HomeScreen(
         floatingActionButton = {
             // Scanning lives in the bottom bar. Here: "+" = a manual expense in one tap, and a small
             // gallery button above it for a receipt photo already on the phone.
-            if (!selecting && showAddButtons) {
+            if (!selecting && (showAddButtons || showGalleryButton)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    androidx.compose.material3.FloatingActionButton(
+                    if (showGalleryButton) androidx.compose.material3.FloatingActionButton(
                         onClick = onImportGallery,
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     ) {
@@ -184,7 +185,7 @@ fun HomeScreen(
                             contentDescription = stringResource(R.string.import_from_gallery),
                         )
                     }
-                    androidx.compose.material3.FloatingActionButton(
+                    if (showAddButtons) androidx.compose.material3.FloatingActionButton(
                         onClick = onAddManual,
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     ) {

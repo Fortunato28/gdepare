@@ -483,7 +483,8 @@
     <string name="new_subcategory">New subcategory</string>
     <string name="new_subcategory_in">New in %1$s</string>
     <string name="create">Create</string>
-    <string name="add_buttons">Add buttons on Expenses</string>
-    <string name="add_buttons_on">＋ and gallery buttons are shown</string>
-    <string name="add_buttons_off">Hidden: only scanning</string>
+    <string name="button_manual">“+” button on Expenses</string>
+    <string name="button_manual_sub">Add an expense by hand in one tap</string>
+    <string name="button_gallery">Gallery button on Expenses</string>
+    <string name="button_gallery_sub">Import a receipt photo from the phone</string>
 </resources>

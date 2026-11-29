@@ -52,6 +52,8 @@ fun SettingsScreen(
     onThemeMode: (dev.anton.finance.ui.theme.ThemeMode) -> Unit = {},
     showAddButtons: Boolean = true,
     onShowAddButtons: (Boolean) -> Unit = {},
+    showGalleryButton: Boolean = true,
+    onShowGalleryButton: (Boolean) -> Unit = {},
     language: String = "",
     onLanguage: (String) -> Unit = {},
 ) {
@@ -86,9 +88,12 @@ fun SettingsScreen(
                         stringResource(if (startOnCamera) R.string.start_camera else R.string.start_expenses),
                     ) { startDialog = true }
                     SwitchRow(
-                        "➕", 0xFF8D6E63, stringResource(R.string.add_buttons),
-                        stringResource(if (showAddButtons) R.string.add_buttons_on else R.string.add_buttons_off),
-                        showAddButtons, onShowAddButtons,
+                        "➕", 0xFF8D6E63, stringResource(R.string.button_manual),
+                        stringResource(R.string.button_manual_sub), showAddButtons, onShowAddButtons,
+                    )
+                    SwitchRow(
+                        "🖼️", 0xFF26C6DA, stringResource(R.string.button_gallery),
+                        stringResource(R.string.button_gallery_sub), showGalleryButton, onShowGalleryButton,
                     )
                     MenuRow("🌐", 0xFF26A69A, stringResource(R.string.language),
                         languageNames.firstOrNull { it.first == language }?.second ?: language) { languageDialog = true }

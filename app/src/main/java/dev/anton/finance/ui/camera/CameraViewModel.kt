@@ -152,27 +152,10 @@ class CameraViewModel(
         if (uris.isEmpty()) return
         _state.update { it.copy(importing = true) }
         viewModelScope.launch {
-            var sessionId: Long? = _state.value.receiptId
-            var sessionQr: String? = null
-            val touched = linkedSetOf<Long>()
-            var failed = 0
-            for (uri in uris) {
-                try {
-                    val bitmap = withContext(Dispatchers.IO) { repository.photoStore.decodeForImport(uri) }
-                    val qr = qrScanner.scanThorough(bitmap) { FiscalQr.parse(it) != null }?.let { FiscalQr.parse(it) }
-                    if (!addPhotosMode && qr != null && sessionQr != null && qr != sessionQr) sessionId = null
-                    val result = repository.savePhoto(
-                        sessionId, bitmap, System.currentTimeMillis(), qr, ReceiptSource.GALLERY,
-                    )
-                    bitmap.recycle()
-                    sessionId = result.receiptId
-                    if (qr != null) sessionQr = qr
-                    touched += result.receiptId
-                } catch (e: Exception) {
-                    Log.e(TAG, "Import failed for $uri", e)
-                    failed++
-                }
-            }
+            val r = importGalleryImages(repository, qrScanner, uris, _state.value.receiptId, addPhotosMode)
+            val sessionId = r.receiptId
+            val touched = r.touched
+            val failed = r.failed
             _state.update {
                 it.copy(
                     importing = false,
@@ -227,4 +210,49 @@ class CameraViewModel(
         /** Same fiscal QR in two consecutive frames (~0.1 s) triggers the auto shot. */
         const val STABLE_FRAMES_FOR_AUTO = 2
     }
+}
+
+
+/** What a gallery import did: the last receipt, every receipt touched, how many images failed. */
+data class GalleryImportResult(val receiptId: Long?, val touched: Set<Long>, val failed: Int) {
+    /** For the message on the home screen; null if nothing was imported. */
+    fun scanResult(): ScanResult? = when {
+        touched.isEmpty() -> null
+        touched.size == 1 -> ScanResult.IMPORTED
+        else -> ScanResult.IMPORTED_SEVERAL
+    }
+}
+
+/**
+ * Copies images from the gallery into receipts (the gallery is not changed). New-receipt mode:
+ * images form one receipt until an image with a different fiscal QR starts the next one.
+ * Used by the camera and directly by the Expenses screen (no camera in between).
+ */
+suspend fun importGalleryImages(
+    repository: CaptureRepository,
+    qrScanner: QrScanner,
+    uris: List<Uri>,
+    startReceiptId: Long? = null,
+    addPhotosMode: Boolean = false,
+): GalleryImportResult {
+    var sessionId: Long? = startReceiptId
+    var sessionQr: String? = null
+    val touched = linkedSetOf<Long>()
+    var failed = 0
+    for (uri in uris) {
+        try {
+            val bitmap = withContext(Dispatchers.IO) { repository.photoStore.decodeForImport(uri) }
+            val qr = qrScanner.scanThorough(bitmap) { FiscalQr.parse(it) != null }?.let { FiscalQr.parse(it) }
+            if (!addPhotosMode && qr != null && sessionQr != null && qr != sessionQr) sessionId = null
+            val result = repository.savePhoto(sessionId, bitmap, System.currentTimeMillis(), qr, ReceiptSource.GALLERY)
+            bitmap.recycle()
+            sessionId = result.receiptId
+            if (qr != null) sessionQr = qr
+            touched += result.receiptId
+        } catch (e: Exception) {
+            Log.e("GalleryImport", "Import failed for $uri", e)
+            failed++
+        }
+    }
+    return GalleryImportResult(sessionId, touched, failed)
 }

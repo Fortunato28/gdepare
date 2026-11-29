@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import dev.anton.finance.R
+import kotlinx.coroutines.launch
 import dev.anton.finance.ui.inbox.InboxScreen
 import dev.anton.finance.stats.StatsScreen
 import dev.anton.finance.stats.StatsViewModel
@@ -223,10 +224,30 @@ fun FinanceNavHost(
                             container.accountRepository,
                         ) } },
             )
+            val galleryPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia(),
+            ) { uris ->
+                if (uris.isNotEmpty()) container.appScope.launch {
+                    val scanner = dev.anton.finance.ui.camera.QrScanner()
+                    val result = try {
+                        dev.anton.finance.ui.camera.importGalleryImages(container.captureRepository, scanner, uris)
+                    } finally { scanner.close() }
+                    result.scanResult()?.let { shown ->
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                            entry.savedStateHandle[SCAN_RESULT_KEY] = shown.name
+                        }
+                    }
+                }
+            }
             HomeScreen(
                 viewModel = vm,
                 onAddManual = { navController.navigate(Routes.manual()) },
-                onImportGallery = { navController.navigate(Routes.camera(gallery = true)) },
+                // Straight to the system photo picker; the camera is not opened in between.
+                onImportGallery = { galleryPicker.launch(
+                    androidx.activity.result.PickVisualMediaRequest(
+                        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
+                    ),
+                ) },
                 showAddButtons = container.showAddButtons.collectAsStateWithLifecycle().value,
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenTrash = { navController.navigate(Routes.TRASH) },

@@ -375,7 +375,7 @@
     <string name="auto_categories_sub">Sam razvrstava proizvode po kategorijama</string>
     <string name="auto_categories_how">Proizvodi bez kategorije sami je dobijaju (oznaka ✨ auto): prvo po vašim pravilima, zatim po ugrađenom rečniku, zatim po zajedničkom katalogu GdePare, zatim po bar-kodu u Open Food Facts (besplatno, šalje se samo bar-kod), zatim — ako uključite — pomoću AI. Svaki odgovor se čuva, pa se isti proizvod nikad ne traži dvaput. Ispravite kategoriju i ona postaje vaše pravilo.</string>
     <string name="ai_title">AI</string>
-    <string name="ai_privacy">Šalju se samo nazivi proizvoda (bez iznosa, prodavnica, datuma). Koristite svoj nalog i ključ kod provajdera; košta delić centa po računu. Ključ se čuva šifrovan samo na ovom telefonu.</string>
+    <string name="ai_privacy">Šalju se samo nazivi proizvoda (bez iznosa i datuma), vrsta prodavnice kada je poznata („apoteka“) i vaši izbori kategorija za proizvode kao primeri, da bi AI razvrstavao kao vi. Nazivi prodavnica samo ako dozvolite ispod. Koristite svoj nalog i ključ kod provajdera; košta delić centa po računu. Ključ se čuva šifrovan samo na ovom telefonu.</string>
     <string name="ai_off">Isključeno</string>
     <string name="ai_key">API ključ</string>
     <string name="ai_get_key">Nabavi ključ na sajtu provajdera</string>
@@ -428,7 +428,7 @@
     <string name="about_data_off_t">🔎 Open Food Facts</string>
     <string name="about_data_off">Samo bar-kod proizvoda, da se sazna kakav je to proizvod.</string>
     <string name="about_data_ai_t">✨ AI (isključen dok ga ne uključite)</string>
-    <string name="about_data_ai">Samo nazivi proizvoda (i, ako je poznato, vrsta prodavnice, npr. „apoteka“ — nikad njen naziv) — AI provajderu kog ste izabrali, sa vašim ključem.</string>
+    <string name="about_data_ai">Nazivi proizvoda, vrsta prodavnice („apoteka“) i vaši izbori kategorija za proizvode kao primeri; naziv prodavnice samo ako je uključeno „Šalji i nazive prodavnica“. AI provajderu kog ste izabrali, sa vašim ključem.</string>
     <string name="about_data_ocr_t">📷 Prepoznavanje teksta</string>
     <string name="about_data_ocr">Radi na telefonu. Modeli za prepoznavanje preuzimaju se jednom sa GitHub-a; fotografije se nikud ne šalju.</string>
     <string name="about_data_feedback_t">💬 Povratne informacije</string>
@@ -456,8 +456,8 @@
         <item quantity="few">%1$d nove poruke od programera</item>
         <item quantity="other">%1$d novih poruka od programera</item>
     </plurals>
-    <string name="export">Izvoz</string>
-    <string name="export_sub">Svi podaci i fotografije u jednom zip-u</string>
+    <string name="export">Izvoz i vraćanje</string>
+    <string name="export_sub">Svi podaci i fotografije u jednom zip-u — i nazad</string>
     <string name="export_what">Jedan zip fajl sa svime: cela baza (troškovi, računi, stavke, kategorije, pravila, računi za plaćanje, ponavljajući troškovi, kursevi) i sve fotografije računa. Čuvajte ga kao rezervnu kopiju, prebacite na računar ili napravite pre čišćenja fotografija.</string>
     <string name="export_database">Baza: svi troškovi, računi, kategorije, računi za plaćanje, podaci podešavanja</string>
     <string name="export_about_size">Oko %1$s pre pakovanja</string>
@@ -514,4 +514,33 @@
     <string name="error_name_for_auto">Unesite naziv ili izaberite kategoriju</string>
     <string name="auto_type_name">✨ Unesite naziv — GdePare bira kategoriju po njemu</string>
     <string name="auto_after_saving">✨ GdePare će odlučiti posle čuvanja (katalog ili AI)</string>
+    <plurals name="expenses_n">
+        <item quantity="one">%1$d trošak</item>
+        <item quantity="few">%1$d troška</item>
+        <item quantity="other">%1$d troškova</item>
+    </plurals>
+    <string name="restore_title">Vrati iz izvoza</string>
+    <string name="restore_what">Zamenjuje sve podatke na telefonu (troškove, račune, kategorije, račune za plaćanje, fotografije) podacima iz zip izvoza. Ono što je sada tu se ne briše: sklanja se na stranu i može da se vrati. Podešavanja ostaju kakva jesu.</string>
+    <string name="restore_choose">Izaberite fajl izvoza…</string>
+    <string name="restore_checking">Raspakujem i proveravam izvoz…</string>
+    <string name="restore_checked">Izvoz je u redu</string>
+    <string name="restore_made">Napravljen %1$s</string>
+    <string name="restore_replaces">Zameniće ono što je sada na telefonu (%1$s); to se sklanja, ne briše.</string>
+    <string name="restore_go">Vrati i ponovo pokreni</string>
+    <string name="restore_not_backup">Ovaj fajl nije GdePare izvoz.</string>
+    <string name="restore_newer">Ovaj izvoz je napravila novija verzija GdePare. Prvo ažurirajte aplikaciju.</string>
+    <string name="restore_damaged">Baza podataka u ovom izvozu je oštećena.</string>
+    <string name="restore_no_space">Nema dovoljno slobodnog prostora na telefonu za vraćanje.</string>
+    <string name="restore_error">Ne mogu da pročitam izvoz: %1$s</string>
+    <string name="restore_confirm_title">Vratiti ovaj izvoz?</string>
+    <string name="restore_confirm_text">Svi podaci na telefonu se zamenjuju izvozom, zatim se GdePare ponovo pokreće. Trenutni podaci se sklanjaju i možete ih vratiti ovde.</string>
+    <string name="restore_saved_title">Podaci od pre vraćanja</string>
+    <string name="restore_saved_info">Sklonjeno %1$s · %2$s</string>
+    <string name="restore_bring_back">Vrati ih</string>
+    <string name="restore_bring_back_text">Ovi podaci zamenjuju trenutne, zatim se GdePare ponovo pokreće. Trenutni podaci se onda sklanjaju.</string>
+    <string name="restore_bring_back_failed">Ne mogu da vratim</string>
+    <string name="restore_delete_title">Trajno obrisati ovu kopiju?</string>
+    <string name="restore_delete_text">Sklonjena baza i fotografije (%1$s) brišu se sa telefona. Ovo ne može da se poništi.</string>
+    <string name="ai_send_shops">Šalji i nazive prodavnica</string>
+    <string name="ai_send_shops_text">Podrazumevano isključeno. AI dobija i naziv prodavnice („PIETRA VRACAR“), određuje kakvo je to mesto (restoran, bar, apoteka…) i po tome razvrstava njene proizvode. Za svaku prodavnicu pita se jednom.</string>
 </resources>

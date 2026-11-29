@@ -21,7 +21,7 @@
   2. a built-in dictionary;
   3. a shared community catalog;
   4. Open Food Facts by barcode;
-  5. optionally, an AI model with your own key (Anthropic, OpenAI, Gemini, Mistral, DeepSeek, OpenRouter, or any OpenAI-compatible server such as Ollama).
+  5. optionally, an AI model with your own key (Anthropic, OpenAI, Gemini, Mistral, DeepSeek, OpenRouter, or any OpenAI-compatible server such as Ollama). It learns from your own corrections, and, if you allow it, tells what kind of place an unknown shop is.
 - Accounts and cards with balances, and multiple currencies converted at the day's exchange rate.
 
 **Understanding**
@@ -35,7 +35,7 @@
 
 **Everything else**
 - English, Russian and Serbian (Cyrillic and Latin); light and dark themes; adjustable display size.
-- Export of the whole database and all photos as one zip.
+- Export of the whole database and all photos as one zip, and restore from it (the replaced data is put aside and can be brought back).
 - Voice feedback straight from the app, and news from the developer.
 
 ## Privacy

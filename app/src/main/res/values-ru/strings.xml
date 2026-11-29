@@ -390,7 +390,7 @@
     <string name="auto_categories_sub">Само раскладывает товары по категориям</string>
     <string name="auto_categories_how">Товары без категории получают её сами (метка ✨ авто): сначала по вашим правилам, потом по встроенному словарю, потом по общему каталогу GdePare, потом по штрихкоду в Open Food Facts (бесплатно, отправляется только штрихкод), потом — если включите — с помощью ИИ. Каждый ответ сохраняется, так что один и тот же товар не ищется дважды. Исправили категорию — она становится вашим правилом.</string>
     <string name="ai_title">ИИ</string>
-    <string name="ai_privacy">Отправляются только названия товаров (без сумм, магазинов, дат). Используются ваш аккаунт и ключ у провайдера; это доли цента за чек. Ключ хранится зашифрованным только на этом телефоне.</string>
+    <string name="ai_privacy">Отправляются только названия товаров (без сумм и дат), тип магазина, если известен («аптека»), и ваши собственные выборы категорий для товаров как примеры — чтобы ИИ раскладывал так же, как вы. Названия магазинов — только если разрешите ниже. Вы используете свой аккаунт и ключ у провайдера; это доли цента за чек. Ключ хранится зашифрованным только на этом телефоне.</string>
     <string name="ai_off">Выключено</string>
     <string name="ai_key">API-ключ</string>
     <string name="ai_get_key">Получить ключ на сайте провайдера</string>
@@ -443,7 +443,7 @@
     <string name="about_data_off_t">🔎 Open Food Facts</string>
     <string name="about_data_off">Только штрихкод товара, чтобы узнать, что это за товар.</string>
     <string name="about_data_ai_t">✨ ИИ (выключен, пока вы его не включите)</string>
-    <string name="about_data_ai">Только названия товаров (и, если известно, тип магазина, например «аптека» — но не его название) — выбранному вами ИИ-провайдеру, с вашим ключом.</string>
+    <string name="about_data_ai">Названия товаров, тип магазина («аптека») и ваши выборы категорий для товаров как примеры; название магазина — только если включено «Отправлять и названия магазинов». Провайдеру ИИ, которого вы выбрали, с вашим ключом.</string>
     <string name="about_data_ocr_t">📷 Распознавание текста</string>
     <string name="about_data_ocr">Работает на телефоне. Модели распознавания один раз загружаются с GitHub; фото никуда не отправляются.</string>
     <string name="about_data_feedback_t">💬 Обратная связь</string>
@@ -472,8 +472,8 @@
         <item quantity="many">%1$d новых сообщений от разработчика</item>
         <item quantity="other">%1$d новых сообщения от разработчика</item>
     </plurals>
-    <string name="export">Экспорт</string>
-    <string name="export_sub">Все данные и фото в одном zip</string>
+    <string name="export">Экспорт и восстановление</string>
+    <string name="export_sub">Все данные и фото в одном zip — и обратно</string>
     <string name="export_what">Один zip-файл со всем: вся база (траты, чеки, позиции, категории, правила, счета, регулярные, курсы) и все фото чеков. Храните как резервную копию, перенесите на компьютер или сделайте перед очисткой фото.</string>
     <string name="export_database">База: все траты, чеки, категории, счета, данные настроек</string>
     <string name="export_about_size">Около %1$s до упаковки</string>
@@ -530,4 +530,34 @@
     <string name="error_name_for_auto">Введите название или выберите категорию</string>
     <string name="auto_type_name">✨ Введите название — GdePare выберет категорию по нему</string>
     <string name="auto_after_saving">✨ GdePare решит после сохранения (каталог или ИИ)</string>
+    <plurals name="expenses_n">
+        <item quantity="one">%1$d трата</item>
+        <item quantity="few">%1$d траты</item>
+        <item quantity="many">%1$d трат</item>
+        <item quantity="other">%1$d траты</item>
+    </plurals>
+    <string name="restore_title">Восстановить из экспорта</string>
+    <string name="restore_what">Заменяет все данные на телефоне (траты, чеки, категории, счета, фото) данными из zip-экспорта. То, что есть сейчас, не удаляется: оно откладывается в сторону, и его можно вернуть. Настройки остаются как есть.</string>
+    <string name="restore_choose">Выбрать файл экспорта…</string>
+    <string name="restore_checking">Распаковываю и проверяю экспорт…</string>
+    <string name="restore_checked">Экспорт в порядке</string>
+    <string name="restore_made">Сделан %1$s</string>
+    <string name="restore_replaces">Заменит то, что сейчас на телефоне (%1$s); это откладывается, а не удаляется.</string>
+    <string name="restore_go">Восстановить и перезапустить</string>
+    <string name="restore_not_backup">Этот файл — не экспорт GdePare.</string>
+    <string name="restore_newer">Этот экспорт сделан более новой версией GdePare. Сначала обновите приложение.</string>
+    <string name="restore_damaged">База данных в этом экспорте повреждена.</string>
+    <string name="restore_no_space">Не хватает свободного места на телефоне для восстановления.</string>
+    <string name="restore_error">Не удалось прочитать экспорт: %1$s</string>
+    <string name="restore_confirm_title">Восстановить этот экспорт?</string>
+    <string name="restore_confirm_text">Все данные на телефоне заменятся экспортом, потом GdePare перезапустится. Текущие данные откладываются, их можно вернуть здесь.</string>
+    <string name="restore_saved_title">Данные до восстановления</string>
+    <string name="restore_saved_info">Отложены %1$s · %2$s</string>
+    <string name="restore_bring_back">Вернуть</string>
+    <string name="restore_bring_back_text">Эти данные заменят текущие, потом GdePare перезапустится. Текущие данные в свою очередь откладываются.</string>
+    <string name="restore_bring_back_failed">Не удалось вернуть</string>
+    <string name="restore_delete_title">Удалить эту копию навсегда?</string>
+    <string name="restore_delete_text">Отложенная база и фото (%1$s) удаляются с телефона. Отменить нельзя.</string>
+    <string name="ai_send_shops">Отправлять и названия магазинов</string>
+    <string name="ai_send_shops_text">По умолчанию выключено. ИИ получает и название магазина («PIETRA VRACAR»), определяет, что это за место (ресторан, бар, аптека…), и раскладывает его товары с учётом этого. О каждом магазине спрашивается один раз.</string>
 </resources>

@@ -35,6 +35,9 @@ data class ReceiptShopNames(val receiptId: Long, val store: String?, val company
 
 data class KeyedCategory(val categoryKey: String, val label: String)
 
+/** One of my own category choices, shown to the AI as an example ("dukat mleko 2.8%" -> groceries.dairy_eggs). */
+data class CorrectionExample(val name: String, val categoryKey: String)
+
 data class RuleWithCategory(
     val id: Long,
     val pattern: String,
@@ -194,6 +197,21 @@ interface CategorizeDao {
             "WHERE c.stableKey IS NOT NULL AND c.archived = 0 ORDER BY c.stableKey",
     )
     suspend fun keyedCategories(): List<KeyedCategory>
+
+    /**
+     * My rules as examples for the AI, newest first: only names of real products (on a tax-office
+     * receipt), never card-payment merchants or what I typed for a manual expense; only categories
+     * the AI can answer with (a subcategory of my own counts as its parent).
+     */
+    @Query(
+        "SELECT cr.pattern AS name, COALESCE(c.stableKey, p.stableKey) AS categoryKey " +
+            "FROM category_rules cr JOIN categories c ON c.id = cr.categoryId LEFT JOIN categories p ON p.id = c.parentId " +
+            "WHERE cr.pattern NOT LIKE 'wallet:%' AND c.archived = 0 AND COALESCE(c.stableKey, p.stableKey) IS NOT NULL " +
+            "AND EXISTS (SELECT 1 FROM items i JOIN receipts r ON r.id = i.receiptId " +
+            "WHERE i.normalizedName = cr.pattern AND r.status = 'FETCHED') " +
+            "ORDER BY cr.createdAt DESC, cr.id DESC LIMIT :limit",
+    )
+    suspend fun correctionExamples(limit: Int): List<CorrectionExample>
 
     @Query("DELETE FROM category_rules WHERE pattern = :pattern")
     suspend fun deleteRuleFor(pattern: String)

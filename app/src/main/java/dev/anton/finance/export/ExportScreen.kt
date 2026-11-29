@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,7 +47,7 @@ import kotlinx.coroutines.launch
 /** Settings -> Export: build the zip (database + photos), then share it or save it to a file. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ExportScreen(exporter: Exporter, background: CoroutineScope, onBack: () -> Unit) {
+fun ExportScreen(exporter: Exporter, restorer: Restorer, background: CoroutineScope, onBack: () -> Unit) {
     val context = LocalContext.current
     val state by exporter.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -141,6 +142,8 @@ fun ExportScreen(exporter: Exporter, background: CoroutineScope, onBack: () -> U
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            RestoreSection(restorer, background)
         }
     }
 }

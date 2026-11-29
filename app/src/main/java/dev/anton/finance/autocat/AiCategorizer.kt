@@ -22,8 +22,8 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 
 /**
- * Asks an AI which category each product name belongs to. Only product names are sent (no amounts,
- * shops or dates). Plain HTTP to each provider's public API: one small client for all of them.
+ * Asks an AI which category each product name belongs to. Only product names are sent (no amounts or
+ * dates; the shop's kind as a hint, and its name only if the user switched that on). Plain HTTP to each provider's public API: one small client for all of them.
  */
 class AiCategorizer(
     private val settings: AiSettings,
@@ -34,11 +34,21 @@ class AiCategorizer(
     class AiException(message: String, val code: Int = 0) : Exception(message)
 
     /** Index of each name -> category key (null = not sure). Throws [AiException] / IOException on failure. */
-    fun categorize(names: List<String>, categories: List<Pair<String, String>>): Map<Int, String?> {
+    fun categorize(
+        names: List<String>,
+        categories: List<Pair<String, String>>,
+        /** My own earlier choices (product name -> key): the AI follows them for similar products. */
+        examples: List<Pair<String, String>> = emptyList(),
+    ): Map<Int, String?> {
         val allowed = categories.map { it.first }.toSet()
         val user = buildString {
             append("Categories (key — name):\n")
             categories.forEach { (k, label) -> append(k).append(" — ").append(label).append('\n') }
+            val shown = examples.filter { it.second in allowed }
+            if (shown.isNotEmpty()) {
+                append("\nThe user's own earlier choices (follow them for the same or similar products):\n")
+                shown.forEach { (n, k) -> append(n).append(" -> ").append(k).append('\n') }
+            }
             append("\nProducts:\n")
             names.forEachIndexed { i, n -> append(i).append(". ").append(n).append('\n') }
         }
@@ -52,6 +62,29 @@ class AiCategorizer(
             val i = o["i"]?.jsonPrimitive?.intOrNull ?: return@mapNotNull null
             if (i !in names.indices) return@mapNotNull null
             i to (o["key"] as? JsonPrimitive)?.contentOrNull?.takeIf { it in allowed }
+        }.toMap()
+    }
+
+    /**
+     * What kind of place each shop is, by its name (only when the user allowed sending shop names).
+     * Index -> kind, or null for anything else (a supermarket, a clothes shop) or when not sure.
+     */
+    fun classifyShops(names: List<String>): Map<Int, ShopKind?> {
+        val user = buildString {
+            append("Kinds: ").append(ShopKind.entries.joinToString(", ") { it.name.lowercase() }).append(", other\n\nShops:\n")
+            names.forEachIndexed { i, n -> append(i).append(". ").append(n).append('\n') }
+        }
+        val text = send(SHOPS, user)
+        val json = text.substring(text.indexOf('{').coerceAtLeast(0), text.lastIndexOf('}') + 1)
+            .ifEmpty { throw AiException("No JSON in the answer") }
+        val results = Json.parseToJsonElement(json).jsonObject["results"]?.jsonArray
+            ?: throw AiException("No results in the answer")
+        return results.mapNotNull { r ->
+            val o = r as? JsonObject ?: return@mapNotNull null
+            val i = o["i"]?.jsonPrimitive?.intOrNull ?: return@mapNotNull null
+            if (i !in names.indices) return@mapNotNull null
+            val kind = (o["kind"] as? JsonPrimitive)?.contentOrNull?.uppercase()
+            i to ShopKind.entries.firstOrNull { it.name == kind }
         }.toMap()
     }
 
@@ -245,6 +278,16 @@ class AiCategorizer(
             purchase; food and drinks bought at a restaurant, cafe or bar belong to that place's category).
             If you are not reasonably sure, use null.
             Answer with JSON only: {"results":[{"i":<product number>,"key":"<key>" or null}]}
+        """.trimIndent()
+
+        val SHOPS = """
+            You tell what kind of place a shop is, from the name on a card payment or a receipt (mostly
+            Serbia; names may be cut short, in capitals, with a branch or street: "PIETRA VRACAR", "BENU 23").
+            Kinds: restaurant (also pizzeria, bistro, kafana), fast_food (burgers, gyros, pekara with food
+            to go), cafe (coffee place), delivery (Wolt, Glovo, Mr. D), bar (bar, pub, club), pharmacy
+            (apoteka), other (supermarket, any other shop, a service, or not sure).
+            Choose a kind other than "other" only when the name clearly says it or it is a well-known place.
+            Answer with JSON only: {"results":[{"i":<shop number>,"kind":"<kind>"}]}
         """.trimIndent()
     }
 }

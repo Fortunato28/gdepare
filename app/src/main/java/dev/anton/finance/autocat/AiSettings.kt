@@ -65,6 +65,14 @@ class AiSettings(context: Context) {
         get() = prefs.getLong("paused_until", 0)
         set(v) = prefs.edit().putLong("paused_until", v).apply()
 
+    /**
+     * Off by default: also send the shop's name, so the AI can tell what kind of place an unknown shop
+     * is ("Pietra Vracar" -> restaurant) and sort its products by it.
+     */
+    var sendShopNames: Boolean
+        get() = prefs.getBoolean("send_shop_names", false)
+        set(v) = prefs.edit().putBoolean("send_shop_names", v).apply()
+
     var lastStatus: String?
         get() = prefs.getString("status", null)
         set(v) = prefs.edit().putString("status", v).apply()

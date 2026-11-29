@@ -10,6 +10,8 @@ class FinanceApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // A restore from an export, confirmed before the restart: swap the data in before the database opens.
+        dev.anton.finance.export.Restorer.applyPending(this)
         container = AppContainer(this)
         container.enqueuePendingDownloads()
         container.ratesScheduler.schedule()

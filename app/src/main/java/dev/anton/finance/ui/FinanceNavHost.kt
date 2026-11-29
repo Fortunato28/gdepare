@@ -518,6 +518,7 @@ fun FinanceNavHost(
         composable(Routes.EXPORT) {
             dev.anton.finance.export.ExportScreen(
                 exporter = container.exporter,
+                restorer = container.restorer,
                 background = container.appScope,
                 onBack = { navController.popBackStack() },
             )

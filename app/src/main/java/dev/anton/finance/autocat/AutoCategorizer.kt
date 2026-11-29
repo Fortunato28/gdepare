@@ -18,7 +18,9 @@ import kotlinx.coroutines.withContext
  * 2. built-in [ProductDictionary] (offline);
  * 3. (later) the shared GdePare catalog;
  * 4. [OpenFoodFacts] by barcode (its product name also goes through the dictionary);
- * 5. AI, if switched on (product names, plus the kind of shop such as "pharmacy", never its name).
+ * 5. AI, if switched on (product names, plus the kind of shop such as "pharmacy"; the shop's name only
+ *    if I allowed it, then the AI also tells what kind of place an unknown shop is). My own earlier
+ *    choices go along as examples, so the AI sorts the way I do.
  *    After a failure (e.g. the free daily limit) the AI pauses until the provider says it can retry,
  *    so restarts don't burn the quota; "Categorise now" and "Auto" in the picker ignore the pause.
  * 6. Pharmacy: what is still unknown from a pharmacy goes to Pharmacy.
@@ -57,11 +59,23 @@ class AutoCategorizer(
             // The kind of shop first (automatic and empty items only; my rules and choices stay).
             val candidates = dao.venueCandidates()
             val kinds = HashMap<Long, ShopKind?>()
-            candidates.map { it.receiptId }.distinct().chunked(500).forEach { ids ->
-                dao.shopNames(ids).forEach { kinds[it.receiptId] = ShopKind.of(it) }
-            }
-            // With the AI available it decides (told the kind of place); the shop's rule is the fallback.
+            // The shop's name, only if I allowed sending it to the AI (card payment, else the tax office's names).
+            val shopName = HashMap<Long, String>()
+            val sendNames = aiSettings.sendShopNames
             val aiUsable = aiSettings.enabled && online && (forceAi || now() >= aiSettings.pausedUntil)
+            val receiptIds = (candidates.map { it.receiptId } + if (sendNames) dao.uncategorizedItems().map { it.receiptId } else emptyList()).distinct()
+            receiptIds.chunked(500).forEach { ids ->
+                dao.shopNames(ids).forEach { n ->
+                    kinds[n.receiptId] = ShopKind.of(n)
+                    if (sendNames) {
+                        listOf(n.payment, n.store, n.company).firstNotNullOfOrNull { dev.anton.finance.util.ShopNames.clean(it)?.takeIf(String::isNotBlank) }
+                            ?.let { shopName[n.receiptId] = it }
+                    }
+                }
+            }
+            // Shops the dictionary doesn't know: the AI tells what kind of place they are (answers cached).
+            if (sendNames && aiSettings.enabled) classifyShops(kinds, shopName, aiUsable)
+            // With the AI available it decides (told the kind of place); the shop's rule is the fallback.
             val venueFallback = HashMap<Long, String>()
             for (item in candidates) {
                 val kind = kinds[item.receiptId] ?: continue
@@ -134,15 +148,24 @@ class AutoCategorizer(
                 val paused = !forceAi && now() < aiSettings.pausedUntil
                 if (ask.isNotEmpty() && online && !paused) {
                     val categories = dao.keyedCategories().map { it.categoryKey to it.label }
+                    // My own choices teach the AI my way of sorting (product names only).
+                    val examples = dao.correctionExamples(EXAMPLES).map { it.name to it.categoryKey }
                     var asked = 0
                     try {
                         ask.entries.chunked(AiCategorizer.BATCH).forEach { batch ->
                             val answers = ai.categorize(
                                 batch.map { (_, items) ->
-                                    val kind = kinds[items.first().receiptId]
-                                    items.first().name + (kind?.let { " (bought at a ${it.hint})" } ?: "")
+                                    val receipt = items.first().receiptId
+                                    val kind = kinds[receipt]
+                                    val shop = shopName[receipt]
+                                    items.first().name + when {
+                                        shop != null -> " (bought at \"$shop\"" + (kind?.let { ", a ${it.hint}" } ?: "") + ")"
+                                        kind != null -> " (bought at a ${kind.hint})"
+                                        else -> ""
+                                    }
                                 },
                                 categories,
+                                examples,
                             )
                             batch.forEachIndexed { i, (name, items) ->
                                 val key = answers[i]
@@ -176,6 +199,49 @@ class AutoCategorizer(
             if (online) runCatching { catalog?.sendQueued() }
             done
         }
+    }
+
+    /**
+     * Fills [kinds] for receipts whose shop the dictionary didn't recognise, by asking the AI about the
+     * shop's name. Answers (also "not a special kind") are cached, so each shop is asked about once.
+     */
+    private suspend fun classifyShops(kinds: HashMap<Long, ShopKind?>, shopName: Map<Long, String>, aiUsable: Boolean) {
+        val unknown = shopName.filterKeys { kinds[it] == null }
+        if (unknown.isEmpty()) return
+        val ask = LinkedHashMap<String, MutableList<Long>>()
+        for ((receipt, name) in unknown) {
+            val key = SHOP_PREFIX + dev.anton.finance.wallet.MerchantCategories.normalize(name)
+            val cached = products.byName(key, SHOP_SOURCE)
+            if (cached != null) kinds[receipt] = cached.categoryKey?.let { k -> ShopKind.entries.firstOrNull { it.name == k } }
+            else ask.getOrPut(name) { mutableListOf() } += receipt
+        }
+        if (ask.isEmpty() || !aiUsable) return
+        try {
+            ask.entries.chunked(AiCategorizer.BATCH).forEach { batch ->
+                val answers = ai.classifyShops(batch.map { it.key })
+                batch.forEachIndexed { i, (name, receipts) ->
+                    if (i !in answers) return@forEachIndexed // not answered: ask again next time
+                    val kind = answers[i]
+                    products.insert(
+                        ProductEntity(
+                            normalizedName = SHOP_PREFIX + dev.anton.finance.wallet.MerchantCategories.normalize(name),
+                            source = SHOP_SOURCE, categoryKey = kind?.name, productName = name, updatedAt = now(),
+                        ),
+                    )
+                    receipts.forEach { kinds[it] = kind }
+                }
+            }
+        } catch (e: Exception) {
+            aiSettings.pausedUntil = now() + AiCategorizer.pauseAfter(e)
+            aiSettings.lastStatus = "Error: " + e.aiMessage()
+        }
+    }
+
+    companion object {
+        /** How many of my own choices the AI sees as examples. */
+        const val EXAMPLES = 60
+        const val SHOP_SOURCE = "AI_SHOP"
+        private const val SHOP_PREFIX = "shop:"
     }
 
     /** "Auto" in the category picker: forget my rule and the AI's earlier answer for this name, decide again. */

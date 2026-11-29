@@ -362,7 +362,7 @@
     <string name="auto_categories_sub">Sorts products into categories by themselves</string>
     <string name="auto_categories_how">Products without a category get one by themselves (marked ✨ auto): first by your rules, then by the built-in dictionary, then by the shared GdePare catalog, then by barcode in Open Food Facts (free, only the barcode is sent), then — if you switch it on — by AI. Each answer is saved, so the same product is never looked up twice. Correct a category and it becomes your rule.</string>
     <string name="ai_title">AI</string>
-    <string name="ai_privacy">Only product names are sent (no amounts, shops, dates). You use your own account and key with the provider; it costs a fraction of a cent per receipt. The key is stored encrypted on this phone only.</string>
+    <string name="ai_privacy">Only product names are sent (no amounts or dates), with the kind of shop when known (“pharmacy”), and your own category choices for products as examples, so the AI sorts the way you do. Shop names only if you allow it below. You use your own account and key with the provider; it costs a fraction of a cent per receipt. The key is stored encrypted on this phone only.</string>
     <string name="ai_off">Off</string>
     <string name="ai_key">API key</string>
     <string name="ai_get_key">Get a key on the provider\'s site</string>
@@ -415,7 +415,7 @@
     <string name="about_data_off_t">🔎 Open Food Facts</string>
     <string name="about_data_off">Only a product\'s barcode, to find what the product is.</string>
     <string name="about_data_ai_t">✨ AI (off unless you switch it on)</string>
-    <string name="about_data_ai">Only product names (and, when known, the kind of shop, like “pharmacy” — never its name), to the AI provider you chose, with your own key.</string>
+    <string name="about_data_ai">Product names, the kind of shop (“pharmacy”) and your own category choices for products as examples; the shop\'s name only if you switch on “Send shop names too”. To the AI provider you chose, with your own key.</string>
     <string name="about_data_ocr_t">📷 Text recognition</string>
     <string name="about_data_ocr">Runs on the phone. The recognition models are downloaded from GitHub once; photos are not sent anywhere.</string>
     <string name="about_data_feedback_t">💬 Feedback</string>
@@ -442,8 +442,8 @@
         <item quantity="one">%1$d new message from the developer</item>
         <item quantity="other">%1$d new messages from the developer</item>
     </plurals>
-    <string name="export">Export</string>
-    <string name="export_sub">All data and photos in one zip</string>
+    <string name="export">Export &amp; restore</string>
+    <string name="export_sub">All data and photos in one zip, and back</string>
     <string name="export_what">One zip file with everything: the whole database (all expenses, receipts, items, categories, rules, accounts, recurring, rates) and all receipt photos. Keep it as a backup, move it to a computer, or export before cleaning up photos.</string>
     <string name="export_database">Database: all expenses, receipts, categories, accounts, settings data</string>
     <string name="export_about_size">About %1$s before packing</string>
@@ -500,4 +500,32 @@
     <string name="error_name_for_auto">Type a name, or pick a category</string>
     <string name="auto_type_name">✨ Type a name: GdePare picks the category from it</string>
     <string name="auto_after_saving">✨ GdePare will decide after saving (catalog or AI)</string>
+    <plurals name="expenses_n">
+        <item quantity="one">%1$d expense</item>
+        <item quantity="other">%1$d expenses</item>
+    </plurals>
+    <string name="restore_title">Restore from an export</string>
+    <string name="restore_what">Replaces all data on this phone (expenses, receipts, categories, accounts, photos) with the data from an export zip. What is here now is not deleted: it is put aside and can be brought back. Settings stay as they are.</string>
+    <string name="restore_choose">Choose an export file…</string>
+    <string name="restore_checking">Unpacking and checking the export…</string>
+    <string name="restore_checked">The export is fine</string>
+    <string name="restore_made">Made %1$s</string>
+    <string name="restore_replaces">Replaces what is on the phone now (%1$s); that is put aside, not deleted.</string>
+    <string name="restore_go">Restore and restart</string>
+    <string name="restore_not_backup">This file is not a GdePare export.</string>
+    <string name="restore_newer">This export was made by a newer GdePare. Update the app first.</string>
+    <string name="restore_damaged">The database in this export is damaged.</string>
+    <string name="restore_no_space">Not enough free space on the phone to restore.</string>
+    <string name="restore_error">Couldn\'t read the export: %1$s</string>
+    <string name="restore_confirm_title">Restore this export?</string>
+    <string name="restore_confirm_text">All data on this phone is replaced with the export, then GdePare restarts. The current data is put aside, and you can bring it back here.</string>
+    <string name="restore_saved_title">Data from before a restore</string>
+    <string name="restore_saved_info">Put aside %1$s · %2$s</string>
+    <string name="restore_bring_back">Bring it back</string>
+    <string name="restore_bring_back_text">This data replaces the current one, then GdePare restarts. The current data is put aside in turn.</string>
+    <string name="restore_bring_back_failed">Couldn\'t bring it back</string>
+    <string name="restore_delete_title">Delete this copy for good?</string>
+    <string name="restore_delete_text">The put-aside database and photos (%1$s) are deleted from the phone. This can\'t be undone.</string>
+    <string name="ai_send_shops">Send shop names too</string>
+    <string name="ai_send_shops_text">Off by default. The AI also gets the shop\'s name (“PIETRA VRACAR”), tells what kind of place an unknown shop is (restaurant, bar, pharmacy…) and sorts its products by that. Each shop is asked about once.</string>
 </resources>

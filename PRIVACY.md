@@ -11,11 +11,11 @@ The network is used only for the following, and only for the job described.
 | Shared product catalog, download | GitHub / jsDelivr | Nothing (a file download, once a day). |
 | Shared product catalog, your corrections | The catalog collector (Cloudflare Worker) | Only if "Share my corrections" is on (on by default; Settings → AI product recognition): a normalised product name, its barcode and the category, with a random anonymous install ID, of which only a hash is stored. No prices, shops, dates or accounts. |
 | Open Food Facts | `world.openfoodfacts.org` | A product barcode. |
-| AI product recognition | The provider you choose, with your own key | Only if you switch it on: product names and, when known, the kind of shop ("pharmacy", "restaurant"), never its name. Nothing else. |
+| AI product recognition | The provider you choose, with your own key | Only if you switch it on: product names, the kind of shop when known ("pharmacy", "restaurant"), and, as examples, your own category choices for products from tax-office receipts (never names you typed for manual expenses or card-payment merchants). The shop's name only if you also switch on "Send shop names too" (off by default). Nothing else. |
 | Text recognition models | GitHub (`tesseract-ocr/tessdata_best`) | Nothing (a one-time download). Recognition runs on the phone; photos are not sent anywhere. |
 | News from the developer | GitHub / jsDelivr | Nothing (a file download, once a day). |
 | Feedback | Your own email app | Only when you press Send: your message, the pictures you attach (re-encoded, without photo metadata), app version, phone model, Android version and language. Dictation uses the phone's speech recognition service. |
-| Export | Wherever you share or save the zip | Your whole database and photos, only to the place you pick. |
+| Export | Wherever you share or save the zip | Your whole database and photos, only to the place you pick. Restoring reads a zip you pick; nothing is sent. |
 
 **Never sent:** receipt photos, amounts, shops, accounts, balances, Google Wallet notifications.
 

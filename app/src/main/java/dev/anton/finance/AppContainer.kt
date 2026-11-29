@@ -174,6 +174,15 @@ class AppContainer(private val context: Context) {
         dev.anton.finance.export.Exporter(context, { database.openHelper }, database.openHelper.readableDatabase.version)
     }
 
+    val restorer by lazy {
+        dev.anton.finance.export.Restorer(context, database.openHelper.readableDatabase.version) {
+            kotlinx.coroutines.withContext(Dispatchers.IO) {
+                database.openHelper.readableDatabase.query("SELECT COUNT(*) FROM receipts WHERE deletedAt IS NULL")
+                    .use { it.moveToFirst(); it.getInt(0) }
+            }
+        }
+    }
+
     val developerNews by lazy { dev.anton.finance.news.DeveloperNews(context, notifyEnabled = { appSettings.notifyNews }) }
 
     val aiSettings by lazy { dev.anton.finance.autocat.AiSettings(context) }

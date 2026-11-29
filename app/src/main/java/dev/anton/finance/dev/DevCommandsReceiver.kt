@@ -16,6 +16,8 @@ import kotlinx.coroutines.launch
  *   adb shell am broadcast -a dev.anton.finance.SET_AI -n dev.anton.finance/.dev.DevCommandsReceiver \
  *       --es provider ANTHROPIC --es model claude-haiku-5-5 --es key "$KEY"
  *   adb shell am broadcast -a dev.anton.finance.RECATEGORIZE -n dev.anton.finance/.dev.DevCommandsReceiver --el receiptId 20
+ *   adb shell am broadcast -a dev.anton.finance.CLASSIFY_SHOPS -n dev.anton.finance/.dev.DevCommandsReceiver --es names "MAXI 123|BENU"
+ *       (asks the AI what kind of place each shop is and logs the answers; nothing is saved)
  */
 class DevCommandsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -32,6 +34,11 @@ class DevCommandsReceiver : BroadcastReceiver() {
                         ai.pausedUntil = 0
                         Log.i(TAG, "AI set: ${ai.provider} ${ai.model}, key ${if (ai.apiKey.isNullOrBlank()) "empty" else "saved"}")
                     }
+                    ACTION_CLASSIFY_SHOPS -> {
+                        val names = intent.getStringExtra("names").orEmpty().split('|').map { it.trim() }.filter { it.isNotEmpty() }
+                        val answers = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { container.aiCategorizer.classifyShops(names) }
+                        names.forEachIndexed { i, n -> Log.i(TAG, "Shop: $n -> ${answers[i]?.name ?: if (i in answers) "other" else "no answer"}") }
+                    }
                     ACTION_RECATEGORIZE -> {
                         val id = intent.getLongExtra("receiptId", -1)
                         if (id > 0) container.database.categorizeDao().clearAutoOf(id)
@@ -40,7 +47,7 @@ class DevCommandsReceiver : BroadcastReceiver() {
                     }
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "Command failed: ${e.javaClass.simpleName}")
+                Log.w(TAG, "Command failed: ${e.javaClass.simpleName}: ${(e as? dev.anton.finance.autocat.AiCategorizer.AiException)?.message?.take(200).orEmpty()}")
             } finally {
                 pending.finish()
             }
@@ -51,5 +58,6 @@ class DevCommandsReceiver : BroadcastReceiver() {
         private const val TAG = "DevCommands"
         const val ACTION_SET_AI = "dev.anton.finance.SET_AI"
         const val ACTION_RECATEGORIZE = "dev.anton.finance.RECATEGORIZE"
+        const val ACTION_CLASSIFY_SHOPS = "dev.anton.finance.CLASSIFY_SHOPS"
     }
 }

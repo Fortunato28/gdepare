@@ -19,6 +19,8 @@ The network is used only for the following, and only for the job described.
 
 **Never sent:** receipt photos, amounts, shops, accounts, balances, Google Wallet notifications.
 
+**Google ML Kit** (QR codes and Latin text, on the phone) normally queues usage reports for Google. GdePare removes ML Kit's upload components from the app, so those reports are never sent.
+
 **Google Wallet notifications** are read on the phone, only if you grant notification access, to match card payments with receipts. Their text is stored in the local database.
 
 **Your AI key** is encrypted with the Android Keystore and never leaves the phone except in requests to the provider you chose.

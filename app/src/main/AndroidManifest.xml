@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-permission android:name="android.permission.CAMERA" />
@@ -82,8 +83,20 @@
             <intent-filter>
                 <action android:name="dev.anton.finance.SET_AI" />
                 <action android:name="dev.anton.finance.RECATEGORIZE" />
+                <action android:name="dev.anton.finance.CLASSIFY_SHOPS" />
             </intent-filter>
         </receiver>
+        <!-- ML Kit queues usage reports for Google (Firelog). GdePare has no analytics: without the
+             transport's backend and its upload scheduler nothing is ever sent. -->
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:node="remove" />
+        <service
+            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService"
+            tools:node="remove" />
+        <receiver
+            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
+            tools:node="remove" />
     </application>
 
 </manifest>

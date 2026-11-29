@@ -32,8 +32,8 @@ android {
         // GDEPARE_ABIS=arm64-v8a in ~/.gradle/gradle.properties for a smaller phone-only APK.
         ndk { abiFilters += (property("GDEPARE_ABIS") ?: "arm64-v8a,x86_64").split(",").map { it.trim() } }
         targetSdk = 37
-        versionCode = 4
-        versionName = "0.4"
+        versionCode = 5
+        versionName = "1.0"
     }
 
     signingConfigs {
@@ -51,6 +51,13 @@ android {
         getByName("debug") {
             if (signingKey != null) signingConfig = signingConfigs.getByName("own")
             isDebuggable = true
+        }
+        // The APK published on GitHub Releases: not debuggable (other apps and adb can't read its
+        // data), same applicationId and key, so it installs over a debug build of the same key.
+        getByName("release") {
+            signingConfig = signingConfigs.findByName("own") ?: signingConfigs.getByName("debug")
+            isDebuggable = false
+            isMinifyEnabled = false
         }
     }
 

@@ -283,9 +283,9 @@ class AiCategorizer(
         val SHOPS = """
             You tell what kind of place a shop is, from the name on a card payment or a receipt (mostly
             Serbia; names may be cut short, in capitals, with a branch or street: "PIETRA VRACAR", "BENU 23").
-            Kinds: restaurant (also pizzeria, bistro, kafana), fast_food (burgers, gyros, pekara with food
-            to go), cafe (coffee place), delivery (Wolt, Glovo, Mr. D), bar (bar, pub, club), pharmacy
-            (apoteka), other (supermarket, any other shop, a service, or not sure).
+            Kinds: restaurant (also pizzeria, bistro, kafana), fast_food (burgers, gyros, ćevapi, pljeskavica),
+            cafe (coffee place), delivery (Wolt, Glovo, Mr. D), bar (bar, pub, club), pharmacy (apoteka),
+            other (supermarket, bakery / pekara, drugstore / drogerie, any other shop, a service, or not sure).
             Choose a kind other than "other" only when the name clearly says it or it is a well-known place.
             Answer with JSON only: {"results":[{"i":<shop number>,"kind":"<kind>"}]}
         """.trimIndent()

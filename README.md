@@ -4,6 +4,30 @@
 
 <p align="center"><img src="docs/icon.svg" width="120" alt="GdePare icon: a peach piggy bank"></p>
 
+## Download
+
+**[Download the latest APK](https://github.com/Fortunato28/gdepare/releases/latest)** (Android 13 or newer, 64-bit ARM phones).
+
+1. Open the link on your phone and download `GdePare-<version>.apk`.
+2. Open the file. Android asks to allow installing apps from your browser or file manager the first time.
+3. Updates: install the newer APK over the old one; your data stays.
+
+Every release comes with `SHA256SUMS.txt`. To check the download on a computer:
+
+```sh
+sha256sum -c SHA256SUMS.txt
+```
+
+All releases are signed with the same key. Its certificate SHA-256 fingerprint is:
+
+```
+42:18:56:13:96:10:AC:69:F4:B2:E7:3B:28:17:3F:02:10:22:2B:D4:35:49:1C:2F:B7:FA:30:E2:6A:87:4D:39
+```
+
+Check it with `apksigner verify --print-certs GdePare-<version>.apk` (from the Android SDK build tools). Android itself refuses an update signed with a different key.
+
+Not on Google Play, no account needed. You can also [build it yourself](#building).
+
 ## Features
 
 **Capturing expenses**

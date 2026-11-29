@@ -64,7 +64,7 @@ data class ManualEntryForm(
 
 class ManualEntryViewModel(
     private val repository: ReceiptRepository,
-    categoryRepository: CategoryRepository,
+    private val categoryRepository: CategoryRepository,
     private val wallet: WalletRepository,
     accountRepository: AccountRepository,
     /** Card payment this expense is created from, or null. */
@@ -120,6 +120,11 @@ class ManualEntryViewModel(
     fun setAmount(text: String) = change { it.copy(amountText = text) }
     fun setCurrency(code: String) = change { it.copy(currency = code) }
     fun setCategory(id: Long) = change { it.copy(categoryId = id) }
+
+    /** "+" in the category grid: create the category (or subcategory) and pick it at once. */
+    fun createCategory(name: String, parentId: Long?, icon: String?, color: Long?) {
+        viewModelScope.launch { setCategory(categoryRepository.add(name, parentId, icon, color)) }
+    }
     fun setDate(date: LocalDate) = change {
         it.copy(date = date, exactTime = editTime?.let { t -> Time.toEpochMillis(date, t) })
     }

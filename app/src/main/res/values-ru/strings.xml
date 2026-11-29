@@ -509,4 +509,8 @@
     <string name="intro_categories_text">Товары сами разложатся по категориям. Исправьте один раз — я запомню.</string>
     <string name="intro_privacy_title">Спрячьте цифры</string>
     <string name="intro_privacy_text">Нажмите 👁, чтобы размыть все суммы. Во «Входящих» — всё, что требует внимания.</string>
+    <string name="new_category">Новая категория</string>
+    <string name="new_subcategory">Новая подкатегория</string>
+    <string name="new_subcategory_in">Новая в «%1$s»</string>
+    <string name="create">Создать</string>
 </resources>

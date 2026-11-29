@@ -493,4 +493,8 @@
     <string name="intro_categories_text">Производи се сами разврставају по категоријама. Исправите једном — запамтићу.</string>
     <string name="intro_privacy_title">Сакријте бројеве</string>
     <string name="intro_privacy_text">Притисните 👁 да замутите све износе. У „Пријемном“ је све што тражи пажњу.</string>
+    <string name="new_category">Нова категорија</string>
+    <string name="new_subcategory">Нова поткатегорија</string>
+    <string name="new_subcategory_in">Нова у „%1$s“</string>
+    <string name="create">Направи</string>
 </resources>

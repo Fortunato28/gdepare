@@ -479,4 +479,8 @@
     <string name="intro_categories_text">Items sort themselves into categories. Fix one once, and it remembers.</string>
     <string name="intro_privacy_title">Hide the numbers</string>
     <string name="intro_privacy_text">Tap the 👁 to blur all amounts. Inbox collects whatever needs your attention.</string>
+    <string name="new_category">New category</string>
+    <string name="new_subcategory">New subcategory</string>
+    <string name="new_subcategory_in">New in %1$s</string>
+    <string name="create">Create</string>
 </resources>

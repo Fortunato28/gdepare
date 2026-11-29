@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -150,19 +151,33 @@ fun CategoryPicker(
     onSelect: (CategoryChoice) -> Unit,
     modifier: Modifier = Modifier,
     rows: Int = 2,
+    /** Shows a "+" tile: a new top-level category, or a new subcategory inside an open category. */
+    onCreate: ((name: String, parentId: Long?, icon: String?, color: Long?) -> Unit)? = null,
 ) {
     val byId = categories.associateBy { it.id }
     val selectedParent = selectedId?.let { byId[it]?.parentId }
     var openParent by rememberSaveable { mutableStateOf<Long?>(null) }
     val parent = openParent?.let { byId[it] }
+    // null = closed; otherwise the parent of the category being created (0 = top level).
+    var creatingIn by rememberSaveable { mutableStateOf<Long?>(null) }
+    val newTile = CategoryChoice(
+        NEW_CATEGORY_ID,
+        androidx.compose.ui.res.stringResource(if (parent == null) dev.anton.finance.R.string.new_category else dev.anton.finance.R.string.new_subcategory),
+        "＋", null,
+    )
+    fun plus(list: List<CategoryChoice>) = if (onCreate != null) list + newTile else list
     Column(modifier) {
         if (parent == null) {
             val topLevel = categories.filter { it.parentId == null }
             CategoryGrid(
-                categories = topLevel,
+                categories = plus(topLevel),
                 selectedId = selectedParent ?: selectedId,
                 onSelect = { c ->
-                    if (categories.any { it.parentId == c.id }) openParent = c.id else onSelect(c)
+                    when {
+                        c.id == NEW_CATEGORY_ID -> creatingIn = 0L
+                        categories.any { it.parentId == c.id } -> openParent = c.id
+                        else -> onSelect(c)
+                    }
                 },
                 rows = rows,
             )
@@ -181,14 +196,134 @@ fun CategoryPicker(
             }
             val all = parent.copy(name = androidx.compose.ui.res.stringResource(dev.anton.finance.R.string.all_of, parent.name))
             CategoryGrid(
-                categories = listOf(all) + categories.filter { it.parentId == parent.id },
+                categories = plus(listOf(all) + categories.filter { it.parentId == parent.id }),
                 selectedId = selectedId,
-                onSelect = { c -> onSelect(if (c.id == parent.id) parent else c) },
+                onSelect = { c ->
+                    if (c.id == NEW_CATEGORY_ID) creatingIn = parent.id else onSelect(if (c.id == parent.id) parent else c)
+                },
                 rows = rows,
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
     }
+    creatingIn?.let { inId ->
+        val p = byId[inId]
+        NewCategoryDialog(
+            parent = p,
+            parents = categories.filter { it.parentId == null },
+            onCreate = { name, parentId, icon, color ->
+                creatingIn = null
+                onCreate?.invoke(name, parentId, icon, color)
+            },
+            onDismiss = { creatingIn = null },
+        )
+    }
+}
+
+/** Id of the "+" tile in the picker (never a real category id). */
+const val NEW_CATEGORY_ID = -1L
+
+/**
+ * Quick "new category" without leaving the screen: a name, an icon and a colour (the parent's by
+ * default for a subcategory). Full editing stays in Settings → Categories.
+ */
+@Composable
+fun NewCategoryDialog(
+    parent: CategoryChoice?,
+    /** Top-level categories: from the top level the new one can still be put inside any of them. */
+    parents: List<CategoryChoice>,
+    onCreate: (name: String, parentId: Long?, icon: String?, color: Long?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var name by rememberSaveable { mutableStateOf("") }
+    var inside by rememberSaveable { mutableStateOf(parent?.id) }
+    var icon by rememberSaveable { mutableStateOf(parent?.icon ?: "⭐") }
+    var color by rememberSaveable { mutableStateOf(parent?.color ?: CategoryColors.first()) }
+    val focus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                if (parent == null) androidx.compose.ui.res.stringResource(dev.anton.finance.R.string.new_category)
+                else androidx.compose.ui.res.stringResource(dev.anton.finance.R.string.new_subcategory_in, parent.name),
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CategoryIcon(icon, color, size = 48.dp)
+                    androidx.compose.material3.OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text(androidx.compose.ui.res.stringResource(dev.anton.finance.R.string.name)) },
+                        singleLine = true,
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences,
+                            imeAction = androidx.compose.ui.text.input.ImeAction.Done,
+                        ),
+                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(
+                            onDone = { if (name.isNotBlank()) onCreate(name.trim(), inside, icon, color) },
+                        ),
+                        modifier = Modifier.padding(start = 12.dp).focusRequester(focus),
+                    )
+                }
+                if (parent == null && parents.isNotEmpty()) {
+                    // Where to put it: top level, or inside a category (makes it a subcategory).
+                    Text(
+                        androidx.compose.ui.res.stringResource(dev.anton.finance.R.string.parent_category),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        item {
+                            androidx.compose.material3.FilterChip(
+                                selected = inside == null, onClick = { inside = null },
+                                label = { Text(androidx.compose.ui.res.stringResource(dev.anton.finance.R.string.no_parent)) },
+                            )
+                        }
+                        items(parents.size) { i ->
+                            val c = parents[i]
+                            androidx.compose.material3.FilterChip(
+                                selected = inside == c.id, onClick = { inside = c.id },
+                                label = { Text("${c.icon.orEmpty()} ${c.name}") },
+                            )
+                        }
+                    }
+                }
+                androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    items(CategoryEmoji.size) { i ->
+                        val e = CategoryEmoji[i]
+                        Box(
+                            Modifier.size(42.dp).clip(RoundedCornerShape(10.dp))
+                                .background(if (e == icon) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                                .clickable { icon = e },
+                            contentAlignment = Alignment.Center,
+                        ) { Text(e, fontSize = 22.sp) }
+                    }
+                }
+                androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(CategoryColors.size) { i ->
+                        val c = CategoryColors[i]
+                        Box(
+                            Modifier.size(30.dp).clip(CircleShape).background(Color(c.toInt()))
+                                .then(if (c == color) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
+                                .clickable { color = c },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = { onCreate(name.trim(), inside, icon, color) }, enabled = name.isNotBlank()) {
+                Text(androidx.compose.ui.res.stringResource(dev.anton.finance.R.string.create))
+            }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) {
+                Text(androidx.compose.ui.res.stringResource(dev.anton.finance.R.string.cancel))
+            }
+        },
+    )
 }
 
 /** Emoji available as category icons. */

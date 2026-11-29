@@ -182,6 +182,7 @@ fun ManualEntryScreen(viewModel: ManualEntryViewModel, onDone: () -> Unit) {
                     categories = categories,
                     selectedId = form.categoryId,
                     onSelect = { viewModel.setCategory(it.id) },
+                    onCreate = viewModel::createCategory,
                 )
                 categories.firstOrNull { it.id == form.categoryId }?.let { picked ->
                     val parent = picked.parentId?.let { pid -> categories.firstOrNull { it.id == pid } }

@@ -125,6 +125,13 @@ class AppContainer(private val context: Context) {
         showIntro.value = !shown
     }
 
+    val showAddButtons = kotlinx.coroutines.flow.MutableStateFlow(appSettings.showAddButtons)
+
+    fun setShowAddButtons(show: Boolean) {
+        appSettings.showAddButtons = show
+        showAddButtons.value = show
+    }
+
     val uiScale = kotlinx.coroutines.flow.MutableStateFlow(appSettings.uiScale)
 
     fun setUiScale(scale: Float) {

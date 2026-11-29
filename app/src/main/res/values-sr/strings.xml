@@ -497,4 +497,7 @@
     <string name="new_subcategory">Нова поткатегорија</string>
     <string name="new_subcategory_in">Нова у „%1$s“</string>
     <string name="create">Направи</string>
+    <string name="add_buttons">Дугмад за додавање на „Трошковима“</string>
+    <string name="add_buttons_on">Дугмад ＋ и галерије су приказана</string>
+    <string name="add_buttons_off">Сакривена: само скенирање</string>
 </resources>

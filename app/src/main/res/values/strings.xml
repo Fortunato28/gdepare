@@ -483,4 +483,7 @@
     <string name="new_subcategory">New subcategory</string>
     <string name="new_subcategory_in">New in %1$s</string>
     <string name="create">Create</string>
+    <string name="add_buttons">Add buttons on Expenses</string>
+    <string name="add_buttons_on">＋ and gallery buttons are shown</string>
+    <string name="add_buttons_off">Hidden: only scanning</string>
 </resources>

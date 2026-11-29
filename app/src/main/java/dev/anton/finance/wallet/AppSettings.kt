@@ -61,6 +61,11 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(KEY_PRIVACY, false)
         set(v) = prefs.edit().putBoolean(KEY_PRIVACY, v).apply()
 
+    /** "+" (manual expense) and gallery buttons on Expenses; off = scanning only. */
+    var showAddButtons: Boolean
+        get() = prefs.getBoolean("show_add_buttons", true)
+        set(v) = prefs.edit().putBoolean("show_add_buttons", v).apply()
+
     /** The first-run tips were shown (or skipped). */
     var introShown: Boolean
         get() = prefs.getBoolean("intro_shown", false)

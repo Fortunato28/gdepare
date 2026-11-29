@@ -513,4 +513,7 @@
     <string name="new_subcategory">Новая подкатегория</string>
     <string name="new_subcategory_in">Новая в «%1$s»</string>
     <string name="create">Создать</string>
+    <string name="add_buttons">Кнопки добавления на «Тратах»</string>
+    <string name="add_buttons_on">Кнопки ＋ и галереи показаны</string>
+    <string name="add_buttons_off">Скрыты: только сканирование</string>
 </resources>

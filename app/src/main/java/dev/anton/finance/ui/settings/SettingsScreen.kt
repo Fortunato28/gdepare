@@ -50,6 +50,8 @@ fun SettingsScreen(
     onUiScale: (Float) -> Unit = {},
     themeMode: dev.anton.finance.ui.theme.ThemeMode = dev.anton.finance.ui.theme.ThemeMode.SYSTEM,
     onThemeMode: (dev.anton.finance.ui.theme.ThemeMode) -> Unit = {},
+    showAddButtons: Boolean = true,
+    onShowAddButtons: (Boolean) -> Unit = {},
     language: String = "",
     onLanguage: (String) -> Unit = {},
 ) {
@@ -83,6 +85,11 @@ fun SettingsScreen(
                         "🚀", 0xFF5C6BC0, stringResource(R.string.start_screen),
                         stringResource(if (startOnCamera) R.string.start_camera else R.string.start_expenses),
                     ) { startDialog = true }
+                    SwitchRow(
+                        "➕", 0xFF8D6E63, stringResource(R.string.add_buttons),
+                        stringResource(if (showAddButtons) R.string.add_buttons_on else R.string.add_buttons_off),
+                        showAddButtons, onShowAddButtons,
+                    )
                     MenuRow("🌐", 0xFF26A69A, stringResource(R.string.language),
                         languageNames.firstOrNull { it.first == language }?.second ?: language) { languageDialog = true }
                     MenuRow("🌗", 0xFF78909C, stringResource(R.string.theme), themeNames[themeMode]) { themeDialog = true }
@@ -239,6 +246,21 @@ private fun Group(content: @Composable () -> Unit) {
         shape = MaterialTheme.shapes.large,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
     ) { Column { content() } }
+}
+
+@Composable
+private fun SwitchRow(emoji: String, color: Long, title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        dev.anton.finance.ui.category.CategoryIcon(emoji, color, size = 40.dp)
+        Column(Modifier.weight(1f).padding(start = 14.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        androidx.compose.material3.Switch(checked = checked, onCheckedChange = onChange)
+    }
 }
 
 @Composable

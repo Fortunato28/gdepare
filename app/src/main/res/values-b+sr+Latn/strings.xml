@@ -497,4 +497,7 @@
     <string name="new_subcategory">Nova potkategorija</string>
     <string name="new_subcategory_in">Nova u „%1$s“</string>
     <string name="create">Napravi</string>
+    <string name="add_buttons">Dugmad za dodavanje na „Troškovima“</string>
+    <string name="add_buttons_on">Dugmad ＋ i galerije su prikazana</string>
+    <string name="add_buttons_off">Sakrivena: samo skeniranje</string>
 </resources>

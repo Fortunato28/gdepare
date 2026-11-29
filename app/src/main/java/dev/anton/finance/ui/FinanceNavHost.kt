@@ -227,6 +227,7 @@ fun FinanceNavHost(
                 viewModel = vm,
                 onAddManual = { navController.navigate(Routes.manual()) },
                 onImportGallery = { navController.navigate(Routes.camera(gallery = true)) },
+                showAddButtons = container.showAddButtons.collectAsStateWithLifecycle().value,
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenTrash = { navController.navigate(Routes.TRASH) },
                 onOpenRecurring = { navController.navigate(Routes.RECURRING) },
@@ -295,6 +296,8 @@ fun FinanceNavHost(
                 onUiScale = container::setUiScale,
                 themeMode = themeMode,
                 onThemeMode = container::setThemeMode,
+                showAddButtons = container.showAddButtons.collectAsStateWithLifecycle().value,
+                onShowAddButtons = container::setShowAddButtons,
                 language = dev.anton.finance.util.AppLanguage.current(context),
                 onLanguage = { dev.anton.finance.util.AppLanguage.set(context, it) },
             )

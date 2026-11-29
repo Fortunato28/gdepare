@@ -23,6 +23,8 @@ data class ItemToCategorize(
     /** Items on the receipt: a single one is often the whole purchase named after the shop. */
     val itemCount: Int = 1,
     val receiptId: Long = 0,
+    /** From a receipt downloaded from the tax office: its name is a real product name, fine to share. */
+    val fiscal: Boolean = false,
 )
 
 /** An item that may get its category from the kind of shop (only empty or automatic ones). */
@@ -125,7 +127,8 @@ interface CategorizeDao {
     /** Items still without a category (receipts not in the trash), for automatic categorisation. */
     @Query(
         "SELECT i.id, i.name, i.normalizedName, i.gtin, " +
-            "(SELECT COUNT(*) FROM items x WHERE x.receiptId = i.receiptId) AS itemCount, i.receiptId " +
+            "(SELECT COUNT(*) FROM items x WHERE x.receiptId = i.receiptId) AS itemCount, i.receiptId, " +
+            "(r.status = 'FETCHED') AS fiscal " +
             "FROM items i JOIN receipts r ON r.id = i.receiptId " +
             "WHERE i.categoryId IS NULL AND r.deletedAt IS NULL",
     )

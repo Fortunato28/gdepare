@@ -283,6 +283,7 @@ fun FinanceNavHost(
                             container.drafts,
                             editId,
                             container.ocrRepository,
+                            categorizeLater = { container.appScope.launch { runCatching { container.autoCategorizer.run() } } },
                         )
                     }
                 },

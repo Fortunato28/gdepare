@@ -39,10 +39,15 @@ interface ProductDao {
     @Query("DELETE FROM catalog_outbox WHERE id <= :maxId")
     suspend fun sent(maxId: Long)
 
-    /** For sharing a manual correction: name, barcode and stable key of the item's category. */
+    /**
+     * For sharing a manual correction: name, barcode and stable key of the item's category. Only items
+     * of receipts downloaded from the tax office (real product names): never names I typed myself
+     * (manual expenses, card payments), which can be personal.
+     */
     @Query(
         "SELECT i.normalizedName AS normalizedName, i.gtin AS gtin, c.stableKey AS categoryKey " +
-            "FROM items i JOIN categories c ON c.id = i.categoryId WHERE i.id = :itemId",
+            "FROM items i JOIN categories c ON c.id = i.categoryId JOIN receipts r ON r.id = i.receiptId " +
+            "WHERE i.id = :itemId AND r.status = 'FETCHED'",
     )
     suspend fun shareableItem(itemId: Long): ShareableItem?
 

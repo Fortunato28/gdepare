@@ -525,4 +525,9 @@
     <string name="manual_addition_gallery">Только кнопка 🖼</string>
     <string name="manual_addition_none">Скрыты: только сканирование</string>
     <string name="manual_addition_hint">Кнопки на экране «Траты». Сканирование всегда есть в нижней панели.</string>
+    <string name="name_field">Название</string>
+    <string name="auto_tile">Авто</string>
+    <string name="error_name_for_auto">Введите название или выберите категорию</string>
+    <string name="auto_type_name">✨ Введите название — GdePare выберет категорию по нему</string>
+    <string name="auto_after_saving">✨ GdePare решит после сохранения (каталог или ИИ)</string>
 </resources>

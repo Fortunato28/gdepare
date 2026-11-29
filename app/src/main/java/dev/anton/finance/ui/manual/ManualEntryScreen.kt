@@ -81,7 +81,9 @@ fun ManualEntryScreen(viewModel: ManualEntryViewModel, onDone: () -> Unit) {
 
     LaunchedEffect(form.saved) { if (form.saved) leave() }
     // New expense: straight to typing the amount. Editing: no focus, no keyboard; look first.
-    LaunchedEffect(Unit) { if (!viewModel.isEdit) amountFocus.requestFocus() }
+    val nameFocus = remember { FocusRequester() }
+    // New expense: start with the name (Next goes to the amount).
+    LaunchedEffect(Unit) { if (!viewModel.isEdit) nameFocus.requestFocus() }
 
     Scaffold(
         topBar = {
@@ -122,6 +124,19 @@ fun ManualEntryScreen(viewModel: ManualEntryViewModel, onDone: () -> Unit) {
                     TextButton(onClick = viewModel::discardDraft) { Text(stringResource(R.string.discard)) }
                 }
             }
+            // Name first: it says what the expense is, and "✨ Auto" picks the category from it.
+            val nameError = form.showErrors && form.auto && form.categoryId == null && form.note.isBlank()
+            OutlinedTextField(
+                value = form.note,
+                onValueChange = viewModel::setNote,
+                label = { Text(stringResource(R.string.name_field)) },
+                isError = nameError,
+                supportingText = if (nameError) { { Text(stringResource(R.string.error_name_for_auto)) } } else null,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onNext = { runCatching { amountFocus.requestFocus() } }),
+                modifier = Modifier.fillMaxWidth().focusRequester(nameFocus),
+            )
             val amountError = form.showErrors && form.amount == null
             if (amountLocked) {
                 // Fiscal receipt: amount and items come from the tax office.
@@ -171,7 +186,7 @@ fun ManualEntryScreen(viewModel: ManualEntryViewModel, onDone: () -> Unit) {
                 Text(
                     stringResource(R.string.category),
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (form.showErrors && form.categoryId == null) {
+                    color = if (form.showErrors && form.categoryId == null && !form.auto) {
                         MaterialTheme.colorScheme.error
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
@@ -183,7 +198,24 @@ fun ManualEntryScreen(viewModel: ManualEntryViewModel, onDone: () -> Unit) {
                     selectedId = form.categoryId,
                     onSelect = { viewModel.setCategory(it.id) },
                     onCreate = viewModel::createCategory,
+                    onAuto = if (viewModel.isEdit) null else viewModel::setAuto,
+                    autoSelected = form.auto,
                 )
+                if (form.auto) {
+                    val guess by viewModel.autoGuess.collectAsStateWithLifecycle()
+                    val guessed = guess?.let { id -> categories.firstOrNull { it.id == id } }
+                    val parentOfGuess = guessed?.parentId?.let { pid -> categories.firstOrNull { it.id == pid } }
+                    Text(
+                        when {
+                            guessed != null -> "✨ " + listOfNotNull(parentOfGuess?.name, guessed.name).joinToString(" › ")
+                            form.note.isBlank() -> stringResource(R.string.auto_type_name)
+                            else -> stringResource(R.string.auto_after_saving)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
                 categories.firstOrNull { it.id == form.categoryId }?.let { picked ->
                     val parent = picked.parentId?.let { pid -> categories.firstOrNull { it.id == pid } }
                     Text(
@@ -193,7 +225,7 @@ fun ManualEntryScreen(viewModel: ManualEntryViewModel, onDone: () -> Unit) {
                         modifier = Modifier.padding(top = 4.dp),
                     )
                 }
-                if (form.showErrors && form.categoryId == null) {
+                if (form.showErrors && form.categoryId == null && !form.auto) {
                     Text(
                         stringResource(R.string.error_category),
                         color = MaterialTheme.colorScheme.error,
@@ -244,13 +276,6 @@ fun ManualEntryScreen(viewModel: ManualEntryViewModel, onDone: () -> Unit) {
                 )
             }
 
-            OutlinedTextField(
-                value = form.note,
-                onValueChange = viewModel::setNote,
-                label = { Text(stringResource(R.string.note)) },
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth(),
-            )
 
 
         }

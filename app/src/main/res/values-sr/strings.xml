@@ -509,4 +509,9 @@
     <string name="manual_addition_gallery">Само дугме 🖼</string>
     <string name="manual_addition_none">Сакривено: само скенирање</string>
     <string name="manual_addition_hint">Дугмад на екрану „Трошкови“. Скенирање је увек у доњој траци.</string>
+    <string name="name_field">Назив</string>
+    <string name="auto_tile">Ауто</string>
+    <string name="error_name_for_auto">Унесите назив или изаберите категорију</string>
+    <string name="auto_type_name">✨ Унесите назив — GdePare бира категорију по њему</string>
+    <string name="auto_after_saving">✨ GdePare ће одлучити после чувања (каталог или AI)</string>
 </resources>

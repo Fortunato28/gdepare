@@ -148,7 +148,8 @@ class AutoCategorizer(
                                 val key = answers[i]
                                 products.insert(ProductEntity(normalizedName = name, source = "AI", categoryKey = key, productName = items.first().name, updatedAt = now()))
                                 items.forEach { if (apply(it, key)) solved += it.id }
-                                catalog?.queue(name, items.firstNotNullOfOrNull { it.gtin }, key, "ai")
+                                // Only real product names (tax office receipts) go to the shared catalog.
+                                if (items.any { it.fiscal }) catalog?.queue(name, items.firstNotNullOfOrNull { it.gtin }, key, "ai")
                                 asked++
                             }
                         }

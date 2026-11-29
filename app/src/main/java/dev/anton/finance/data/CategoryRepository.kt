@@ -33,6 +33,19 @@ class CategoryRepository(
 
     suspend fun itemCount(id: Long): Int = categoryDao.itemCount(id)
 
+    /**
+     * "Auto" for a manual expense: the category from its name, offline — my rule for that name, the
+     * product dictionary, then the shop dictionary ("Pietra Pizzeria" → Restaurants). Null: leave it to
+     * automatic categorisation (shared catalog, AI) after saving.
+     */
+    suspend fun guessByName(name: String): Long? {
+        val trimmed = name.trim().ifEmpty { return null }
+        categorizeDao.ruleFor(dev.anton.finance.fiscal.ItemNames.normalize(trimmed))?.let { return it }
+        dev.anton.finance.autocat.ProductDictionary.keyFor(trimmed)?.let { key -> categorizeDao.categoryByKey(key)?.let { return it } }
+        dev.anton.finance.wallet.MerchantCategories.guessName(trimmed)?.let { categorizeDao.categoryByName(it)?.let { id -> return id } }
+        return null
+    }
+
     /** Items and rules of the deleted category move to [moveTo]. */
     suspend fun delete(id: Long, moveTo: Long) = categoryDao.delete(id, moveTo)
 

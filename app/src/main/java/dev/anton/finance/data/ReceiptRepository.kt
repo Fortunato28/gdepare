@@ -64,11 +64,13 @@ class ReceiptRepository(
     suspend fun addManualExpense(
         amount: Long,
         currency: String,
-        categoryId: Long,
-        categoryName: String,
+        categoryId: Long?,
+        categoryName: String?,
         occurredAt: Long,
         note: String?,
         accountId: Long? = null,
+        /** "Auto": the category was guessed from the name (or is left to automatic categorisation if null). */
+        auto: Boolean = false,
     ): Long {
         require(amount > 0) { "Amount must be positive" }
         val receipt = ReceiptEntity(
@@ -85,12 +87,18 @@ class ReceiptRepository(
         val item = ItemEntity(
             receiptId = 0,
             position = 0,
-            name = note ?: categoryName,
+            name = note ?: categoryName ?: "Expense",
+            // With Auto the name is matched like a receipt item (rules, dictionary, AI).
+            normalizedName = if (auto) note?.let { dev.anton.finance.fiscal.ItemNames.normalize(it) } else null,
             quantity = 1000,
             unitPrice = amount,
             totalAmount = amount,
             categoryId = categoryId,
-            categorySource = CategorySource.MANUAL,
+            categorySource = when {
+                categoryId == null -> null
+                auto -> CategorySource.AUTO
+                else -> CategorySource.MANUAL
+            },
         )
         return receiptDao.insertManual(receipt, item)
     }

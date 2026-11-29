@@ -25,10 +25,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 data class ManualEntryForm(
     val amountText: String = "",
     val categoryId: Long? = null,
+    /** "✨ Auto": GdePare picks the category from the name (default for a new expense). */
+    val auto: Boolean = false,
     /** Null = use the default currency. */
     val currency: String? = null,
     /** Null = the default account. */
@@ -42,7 +45,7 @@ data class ManualEntryForm(
     val showErrors: Boolean = false,
 ) {
     fun toJson(): JSONObject = JSONObject()
-        .put("amountText", amountText).put("categoryId", categoryId ?: JSONObject.NULL)
+        .put("amountText", amountText).put("categoryId", categoryId ?: JSONObject.NULL).put("auto", auto)
         .put("currency", currency ?: JSONObject.NULL).put("accountId", accountId ?: JSONObject.NULL)
         .put("date", date.toString()).put("exactTime", exactTime ?: JSONObject.NULL).put("note", note)
 
@@ -50,6 +53,7 @@ data class ManualEntryForm(
         fun fromJson(j: JSONObject) = ManualEntryForm(
             amountText = j.optString("amountText"),
             categoryId = j.optLongOrNull("categoryId"),
+            auto = j.optBoolean("auto", false),
             currency = j.optStringOrNull("currency"),
             accountId = j.optLongOrNull("accountId"),
             date = runCatching { LocalDate.parse(j.optString("date")) }.getOrDefault(Time.today()),
@@ -59,7 +63,7 @@ data class ManualEntryForm(
     }
 
     val amount: Long? get() = Money.parse(amountText)?.takeIf { it > 0 }
-    val canSave: Boolean get() = amount != null && categoryId != null && !saving
+    val canSave: Boolean get() = amount != null && (categoryId != null || (auto && note.isNotBlank())) && !saving
 }
 
 class ManualEntryViewModel(
@@ -73,6 +77,8 @@ class ManualEntryViewModel(
     /** Existing expense being edited, or null for a new one. */
     private val editId: Long? = null,
     private val ocrRepository: dev.anton.finance.ocr.OcrRepository? = null,
+    /** After saving an Auto expense the offline guess couldn't place: automatic categorisation (AI). */
+    private val categorizeLater: () -> Unit = {},
 ) : ViewModel() {
     private val draftKey = when {
         editId != null -> "edit:$editId"
@@ -97,7 +103,7 @@ class ManualEntryViewModel(
     fun discardDraft() {
         drafts.clear(draftKey)
         draftRestored.value = false
-        _form.value = ManualEntryForm()
+        _form.value = ManualEntryForm(auto = editId == null)
     }
 
     /** Most used first: the order of the icon grid. */
@@ -114,12 +120,26 @@ class ManualEntryViewModel(
 
     fun setAccount(id: Long) = change { it.copy(accountId = id) }
 
-    private val _form = MutableStateFlow(ManualEntryForm())
+    private val _form = MutableStateFlow(ManualEntryForm(auto = editId == null))
     val form: StateFlow<ManualEntryForm> = _form.asStateFlow()
 
     fun setAmount(text: String) = change { it.copy(amountText = text) }
     fun setCurrency(code: String) = change { it.copy(currency = code) }
-    fun setCategory(id: Long) = change { it.copy(categoryId = id) }
+    fun setCategory(id: Long) = change { it.copy(categoryId = id, auto = false) }
+
+    fun setAuto() = change { it.copy(auto = true, categoryId = null) }
+
+    /** What Auto would choose for the name typed so far (shown under the grid); null = decided after saving. */
+    private val _autoGuess = MutableStateFlow<Long?>(null)
+    val autoGuess: StateFlow<Long?> = _autoGuess.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            _form.map { it.note }.distinctUntilChanged().collect { name ->
+                _autoGuess.value = categoryRepository.guessByName(name)
+            }
+        }
+    }
 
     /** "+" in the category grid: create the category (or subcategory) and pick it at once. */
     fun createCategory(name: String, parentId: Long?, icon: String?, color: Long?) {
@@ -190,7 +210,7 @@ class ManualEntryViewModel(
         val f = _form.value
         val amount = f.amount
         val category = categories.value.firstOrNull { it.id == f.categoryId }
-        if (amount == null || category == null || f.saving) {
+        if (amount == null || (category == null && !(f.auto && f.note.isNotBlank())) || f.saving) {
             _form.update { it.copy(showErrors = true) }
             return
         }
@@ -198,16 +218,19 @@ class ManualEntryViewModel(
         viewModelScope.launch {
             // Date chosen by the user + current time of day, so entries within a day keep their order.
             val occurredAt = f.exactTime ?: Time.toEpochMillis(f.date, Time.nowTime())
+            val guessed = if (f.auto) categoryRepository.guessByName(f.note) else null
             val receiptId = repository.addManualExpense(
                 amount = amount,
                 currency = f.currency ?: defaultCurrency(),
-                categoryId = category.id,
-                categoryName = category.name,
+                categoryId = if (f.auto) guessed else category?.id,
+                categoryName = category?.name,
+                auto = f.auto,
                 occurredAt = occurredAt,
                 note = f.note.trim().ifEmpty { null },
                 accountId = f.accountId ?: accounts.value.firstOrNull { it.account.isDefault }?.account?.id,
             )
             if (paymentId != null) wallet.linkToReceipt(paymentId, receiptId) else wallet.matchAll()
+            if (f.auto && guessed == null) categorizeLater()
             drafts.clear(draftKey)
             _form.update { it.copy(saving = false, saved = true) }
         }

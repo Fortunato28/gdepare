@@ -495,4 +495,9 @@
     <string name="manual_addition_gallery">Only the 🖼 button</string>
     <string name="manual_addition_none">Hidden: only scanning</string>
     <string name="manual_addition_hint">Buttons on the Expenses screen. Scanning is always in the bottom bar.</string>
+    <string name="name_field">Name</string>
+    <string name="auto_tile">Auto</string>
+    <string name="error_name_for_auto">Type a name, or pick a category</string>
+    <string name="auto_type_name">✨ Type a name: GdePare picks the category from it</string>
+    <string name="auto_after_saving">✨ GdePare will decide after saving (catalog or AI)</string>
 </resources>

@@ -160,6 +160,9 @@ fun CategoryPicker(
      * a pick closes the picker (bottom sheets): there "All …" picks the category itself.
      */
     selectOnOpen: Boolean = true,
+    /** Shows "✨ Auto" first: GdePare picks the category by the name. [autoSelected] highlights it. */
+    onAuto: (() -> Unit)? = null,
+    autoSelected: Boolean = false,
 ) {
     val byId = categories.associateBy { it.id }
     val selectedParent = selectedId?.let { byId[it]?.parentId }
@@ -173,14 +176,16 @@ fun CategoryPicker(
         "＋", null,
     )
     fun plus(list: List<CategoryChoice>) = if (onCreate != null) list + newTile else list
+    val autoTile = CategoryChoice(AUTO_CATEGORY_ID, androidx.compose.ui.res.stringResource(dev.anton.finance.R.string.auto_tile), "✨", null)
     Column(modifier) {
         if (parent == null) {
             val topLevel = categories.filter { it.parentId == null }
             CategoryGrid(
-                categories = plus(topLevel),
-                selectedId = selectedParent ?: selectedId,
+                categories = plus(if (onAuto != null) listOf(autoTile) + topLevel else topLevel),
+                selectedId = if (autoSelected) AUTO_CATEGORY_ID else selectedParent ?: selectedId,
                 onSelect = { c ->
                     when {
+                        c.id == AUTO_CATEGORY_ID -> onAuto?.invoke()
                         c.id == NEW_CATEGORY_ID -> creatingIn = 0L
                         // Every category opens when subcategories can be added ("All …" + "＋"), like one that has them.
                         onCreate != null || categories.any { it.parentId == c.id } -> {
@@ -251,6 +256,9 @@ fun rememberCategoryCreator(onCreated: (CategoryChoice) -> Unit): (String, Long?
 
 /** Id of the "+" tile in the picker (never a real category id). */
 const val NEW_CATEGORY_ID = -1L
+
+/** Id of the "✨ Auto" tile. */
+const val AUTO_CATEGORY_ID = -2L
 
 /**
  * Quick "new category" without leaving the screen: a name, an icon and a colour (the parent's by

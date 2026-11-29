@@ -509,4 +509,9 @@
     <string name="manual_addition_gallery">Samo dugme 🖼</string>
     <string name="manual_addition_none">Sakriveno: samo skeniranje</string>
     <string name="manual_addition_hint">Dugmad na ekranu „Troškovi“. Skeniranje je uvek u donjoj traci.</string>
+    <string name="name_field">Naziv</string>
+    <string name="auto_tile">Auto</string>
+    <string name="error_name_for_auto">Unesite naziv ili izaberite kategoriju</string>
+    <string name="auto_type_name">✨ Unesite naziv — GdePare bira kategoriju po njemu</string>
+    <string name="auto_after_saving">✨ GdePare će odlučiti posle čuvanja (katalog ili AI)</string>
 </resources>

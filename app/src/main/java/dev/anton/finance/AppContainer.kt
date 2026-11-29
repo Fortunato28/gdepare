@@ -40,7 +40,8 @@ class AppContainer(private val context: Context) {
             val p = database.productDao()
             if (itemId != null) {
                 p.shareableItem(itemId)?.let { sharedCatalog.queue(it.normalizedName, it.gtin, it.categoryKey, "manual") }
-            } else {
+            } else if (name != null && !name.startsWith("wallet:")) {
+                // A rule by name (not a card-payment merchant).
                 sharedCatalog.queue(name, null, p.keyOf(categoryId), "manual")
             }
             appScope.launch { runCatching { sharedCatalog.sendQueued() } }

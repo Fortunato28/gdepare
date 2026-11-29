@@ -428,7 +428,7 @@
     <string name="about_data_off_t">🔎 Open Food Facts</string>
     <string name="about_data_off">Samo bar-kod proizvoda, da se sazna kakav je to proizvod.</string>
     <string name="about_data_ai_t">✨ AI (isključen dok ga ne uključite)</string>
-    <string name="about_data_ai">Samo nazivi proizvoda — AI provajderu kog ste izabrali, sa vašim ključem.</string>
+    <string name="about_data_ai">Samo nazivi proizvoda (i, ako je poznato, vrsta prodavnice, npr. „apoteka“ — nikad njen naziv) — AI provajderu kog ste izabrali, sa vašim ključem.</string>
     <string name="about_data_ocr_t">📷 Prepoznavanje teksta</string>
     <string name="about_data_ocr">Radi na telefonu. Modeli za prepoznavanje preuzimaju se jednom sa GitHub-a; fotografije se nikud ne šalju.</string>
     <string name="about_data_feedback_t">💬 Povratne informacije</string>

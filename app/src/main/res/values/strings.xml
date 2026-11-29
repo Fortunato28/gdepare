@@ -415,7 +415,7 @@
     <string name="about_data_off_t">🔎 Open Food Facts</string>
     <string name="about_data_off">Only a product\'s barcode, to find what the product is.</string>
     <string name="about_data_ai_t">✨ AI (off unless you switch it on)</string>
-    <string name="about_data_ai">Only product names, to the AI provider you chose, with your own key.</string>
+    <string name="about_data_ai">Only product names (and, when known, the kind of shop, like “pharmacy” — never its name), to the AI provider you chose, with your own key.</string>
     <string name="about_data_ocr_t">📷 Text recognition</string>
     <string name="about_data_ocr">Runs on the phone. The recognition models are downloaded from GitHub once; photos are not sent anywhere.</string>
     <string name="about_data_feedback_t">💬 Feedback</string>

@@ -337,7 +337,7 @@ class MigrationTest {
             .allowMainThreadQueries()
             .build()
         db.openHelper.writableDatabase.query("SELECT COUNT(*) FROM categories").use {
-            it.moveToFirst(); assertEquals(Seed.categoriesV1.size + Seed.categoriesV2.size + 1 + Seed.subcategoriesV6.values.sumOf { it.size }, it.getInt(0))
+            it.moveToFirst(); assertEquals(Seed.categoriesV1.size + Seed.categoriesV2.size + 1 + Seed.subcategoriesV6.values.sumOf { it.size } + 1 /* Cafes › Drinks */, it.getInt(0))
         }
         db.openHelper.writableDatabase.query("SELECT code FROM currencies WHERE isDefault = 1").use {
             it.moveToFirst(); assertEquals("RSD", it.getString(0))

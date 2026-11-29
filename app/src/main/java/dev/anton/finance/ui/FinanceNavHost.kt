@@ -341,7 +341,7 @@ fun FinanceNavHost(
                 settings = container.aiSettings,
                 ai = container.aiCategorizer,
                 categories = { container.database.categorizeDao().keyedCategories().map { it.categoryKey to it.label } },
-                runNow = { container.autoCategorizer.run() },
+                runNow = { container.autoCategorizer.run(forceAi = true) },
                 catalog = container.sharedCatalog,
                 onBack = { navController.popBackStack() },
             )

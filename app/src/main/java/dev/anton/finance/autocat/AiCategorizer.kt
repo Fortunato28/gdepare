@@ -217,6 +217,22 @@ class AiCategorizer(
 
     companion object {
         const val BATCH = 40
+
+        /**
+         * How long to leave the AI alone after a failure. Over the limit (429): as long as the provider
+         * says ("Please retry in 15h4m49s"), else an hour; other errors: 15 minutes.
+         */
+        fun pauseAfter(e: Throwable): Long {
+            if (e is AiException && e.code == 429) {
+                val m = Regex("""retry in\s+(?:(\d+)h)?\s*(?:(\d+)m)?\s*(?:([\d.]+)s)?""", RegexOption.IGNORE_CASE).find(e.message.orEmpty())
+                val ms = m?.let {
+                    (it.groupValues[1].toLongOrNull() ?: 0) * 3_600_000 + (it.groupValues[2].toLongOrNull() ?: 0) * 60_000 +
+                        ((it.groupValues[3].toDoubleOrNull() ?: 0.0) * 1000).toLong()
+                }?.takeIf { it > 0 }
+                return (ms ?: 3_600_000L).coerceIn(60_000L, 24 * 3_600_000L)
+            }
+            return 15 * 60_000L
+        }
         private val RETRY_NEXT = setOf(404, 429, 500, 502, 503, 504)
 
         val SYSTEM = """
@@ -224,7 +240,10 @@ class AiCategorizer(
             names may be in Serbian Latin or Cyrillic, abbreviated ("cok." = čokolada, "Tunj." = tunjevina,
             "kom." = komadi), with brands, weights and packaging ("/KOM", "500g").
             For every product choose the single most specific category key from the list, judging by what
-            the product is (not by the shop). If you are not reasonably sure, use null.
+            the product is. Some products say where they were bought, e.g. "(bought at a pharmacy)": use it
+            when the product alone is unclear (a cream bought at a pharmacy is a pharmacy or personal care
+            purchase; food and drinks bought at a restaurant, cafe or bar belong to that place's category).
+            If you are not reasonably sure, use null.
             Answer with JSON only: {"results":[{"i":<product number>,"key":"<key>" or null}]}
         """.trimIndent()
     }

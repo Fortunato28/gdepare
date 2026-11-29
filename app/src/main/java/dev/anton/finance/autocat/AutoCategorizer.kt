@@ -11,12 +11,17 @@ import kotlinx.coroutines.withContext
 
 /**
  * Gives every item without a category a guessed one (source AUTO, shown with a mark).
- * Layers, each only for what the earlier ones left:
+ * First, the kind of shop: in a restaurant, cafe, bar or food delivery everything goes to that
+ * place's category (drinks to "Cafes & restaurants › Drinks"), even if the product alone looks like
+ * groceries ([ShopKind]). Then layers, each only for what the earlier ones left:
  * 1. my rules (applied when items are created);
  * 2. built-in [ProductDictionary] (offline);
  * 3. (later) the shared GdePare catalog;
  * 4. [OpenFoodFacts] by barcode (its product name also goes through the dictionary);
- * 5. AI, if switched on (only product names are sent).
+ * 5. AI, if switched on (product names, plus the kind of shop such as "pharmacy", never its name).
+ *    After a failure (e.g. the free daily limit) the AI pauses until the provider says it can retry,
+ *    so restarts don't burn the quota; "Categorise now" and "Auto" in the picker ignore the pause.
+ * 6. Pharmacy: what is still unknown from a pharmacy goes to Pharmacy.
  * Answers from 4 and 5 are cached in `products`, so the same product is never looked up twice.
  * Never touches items with a category: rules and my own choices always win.
  */
@@ -32,7 +37,7 @@ class AutoCategorizer(
     private val mutex = Mutex()
 
     /** Returns how many items got a category. Safe to call often; runs one at a time. */
-    suspend fun run(online: Boolean = true): Int = mutex.withLock {
+    suspend fun run(online: Boolean = true, forceAi: Boolean = false): Int = mutex.withLock {
         withContext(Dispatchers.IO) {
             val keyCache = HashMap<String, Long?>()
             suspend fun categoryFor(key: String): Long? = keyCache.getOrPut(key) {
@@ -48,6 +53,22 @@ class AutoCategorizer(
             }
 
             if (online) runCatching { catalog?.refreshIfOld() }
+
+            // The kind of shop first (automatic and empty items only; my rules and choices stay).
+            val candidates = dao.venueCandidates()
+            val kinds = HashMap<Long, ShopKind?>()
+            candidates.map { it.receiptId }.distinct().chunked(500).forEach { ids ->
+                dao.shopNames(ids).forEach { kinds[it.receiptId] = ShopKind.of(it) }
+            }
+            for (item in candidates) {
+                val kind = kinds[item.receiptId] ?: continue
+                val category = ShopKind.keyFor(kind, item.name)?.let { categoryFor(it) } ?: continue
+                if (category != item.categoryId) {
+                    dao.replaceAuto(item.id, category)
+                    done++
+                }
+            }
+
             val left = mutableListOf<ItemToCategorize>()
             for (item in dao.uncategorizedItems()) {
                 if (apply(item, ProductDictionary.keyFor(item.name))) continue
@@ -90,32 +111,51 @@ class AutoCategorizer(
             }
 
             // AI for the rest, by name: cached answers first, then one request per batch of new names.
+            val solved = HashSet<Long>()
             if (aiSettings.enabled) {
                 val ask = LinkedHashMap<String, MutableList<ItemToCategorize>>()
                 for (item in afterOff) {
                     val name = item.normalizedName ?: continue
                     val cached = products.byName(name, "AI")
-                    if (cached != null) apply(item, cached.categoryKey) else ask.getOrPut(name) { mutableListOf() } += item
+                    if (cached != null) { if (apply(item, cached.categoryKey)) solved += item.id }
+                    else ask.getOrPut(name) { mutableListOf() } += item
                 }
-                if (ask.isNotEmpty() && online) {
+                val paused = !forceAi && now() < aiSettings.pausedUntil
+                if (ask.isNotEmpty() && online && !paused) {
                     val categories = dao.keyedCategories().map { it.categoryKey to it.label }
                     var asked = 0
                     try {
                         ask.entries.chunked(AiCategorizer.BATCH).forEach { batch ->
-                            val answers = ai.categorize(batch.map { it.value.first().name }, categories)
+                            val answers = ai.categorize(
+                                batch.map { (_, items) ->
+                                    val kind = kinds[items.first().receiptId]
+                                    items.first().name + (kind?.let { " (bought at a ${it.hint})" } ?: "")
+                                },
+                                categories,
+                            )
                             batch.forEachIndexed { i, (name, items) ->
                                 val key = answers[i]
                                 products.insert(ProductEntity(normalizedName = name, source = "AI", categoryKey = key, productName = items.first().name, updatedAt = now()))
-                                items.forEach { apply(it, key) }
+                                items.forEach { if (apply(it, key)) solved += it.id }
                                 catalog?.queue(name, items.firstNotNullOfOrNull { it.gtin }, key, "ai")
                                 asked++
                             }
                         }
                         aiSettings.lastStatus = "OK: $asked product(s) asked"
+                        aiSettings.pausedUntil = 0
                     } catch (e: Exception) {
-                        aiSettings.lastStatus = "Error: " + e.aiMessage()
+                        val pause = AiCategorizer.pauseAfter(e)
+                        aiSettings.pausedUntil = now() + pause
+                        val until = java.time.Instant.ofEpochMilli(now() + pause).atZone(dev.anton.finance.util.Time.ZONE)
+                            .format(java.time.format.DateTimeFormatter.ofPattern("d MMM HH:mm"))
+                        aiSettings.lastStatus = "Error: " + e.aiMessage() + "\nPaused until $until (\"Categorise now\" tries anyway)."
                     }
                 }
+            }
+            // Still unknown from a pharmacy: it's a pharmacy purchase.
+            for (item in afterOff) {
+                if (item.id in solved || kinds[item.receiptId] != ShopKind.PHARMACY) continue
+                apply(item, "pharmacy")
             }
             if (online) runCatching { catalog?.sendQueued() }
             done
@@ -126,7 +166,7 @@ class AutoCategorizer(
     /** Returns true if a category was found. */
     suspend fun reset(itemId: Long): Boolean {
         dao.resetToAuto(itemId)?.let { products.forgetAiAnswer(it) }
-        run()
+        run(forceAi = true)
         return dao.categoryOf(itemId) != null
     }
 }

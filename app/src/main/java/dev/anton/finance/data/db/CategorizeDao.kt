@@ -22,7 +22,14 @@ data class ItemToCategorize(
     val gtin: String?,
     /** Items on the receipt: a single one is often the whole purchase named after the shop. */
     val itemCount: Int = 1,
+    val receiptId: Long = 0,
 )
+
+/** An item that may get its category from the kind of shop (only empty or automatic ones). */
+data class VenueItem(val id: Long, val receiptId: Long, val name: String, val categoryId: Long?, val categorySource: CategorySource?)
+
+/** Every name the shop of a receipt is known by: tax office store and company, card payment, note. */
+data class ReceiptShopNames(val receiptId: Long, val store: String?, val company: String?, val payment: String?, val note: String?)
 
 data class KeyedCategory(val categoryKey: String, val label: String)
 
@@ -118,11 +125,30 @@ interface CategorizeDao {
     /** Items still without a category (receipts not in the trash), for automatic categorisation. */
     @Query(
         "SELECT i.id, i.name, i.normalizedName, i.gtin, " +
-            "(SELECT COUNT(*) FROM items x WHERE x.receiptId = i.receiptId) AS itemCount " +
+            "(SELECT COUNT(*) FROM items x WHERE x.receiptId = i.receiptId) AS itemCount, i.receiptId " +
             "FROM items i JOIN receipts r ON r.id = i.receiptId " +
             "WHERE i.categoryId IS NULL AND r.deletedAt IS NULL",
     )
     suspend fun uncategorizedItems(): List<ItemToCategorize>
+
+    /** Items without a category or with an automatic one (never my rules or my choices). */
+    @Query(
+        "SELECT i.id, i.receiptId, i.name, i.categoryId, i.categorySource FROM items i JOIN receipts r ON r.id = i.receiptId " +
+            "WHERE r.deletedAt IS NULL AND (i.categoryId IS NULL OR i.categorySource = 'AUTO')",
+    )
+    suspend fun venueCandidates(): List<VenueItem>
+
+    @Query(
+        "SELECT r.id AS receiptId, s.name AS store, m.name AS company, " +
+            "(SELECT w.merchant FROM wallet_payments w WHERE w.receiptId = r.id AND w.status = 'MATCHED' LIMIT 1) AS payment, " +
+            "r.note AS note " +
+            "FROM receipts r LEFT JOIN stores s ON s.id = r.storeId LEFT JOIN merchants m ON m.id = s.merchantId " +
+            "WHERE r.id IN (:receiptIds)",
+    )
+    suspend fun shopNames(receiptIds: List<Long>): List<ReceiptShopNames>
+
+    @Query("SELECT receiptId FROM items WHERE id = :itemId")
+    suspend fun receiptOf(itemId: Long): Long?
 
     @Query(
         "SELECT id FROM categories WHERE archived = 0 AND (name = :name OR stableKey = :key OR stableKey LIKE '%.' || :key) " +
@@ -142,6 +168,13 @@ interface CategorizeDao {
     /** Only fills empty items: never overrides a rule or my choice. */
     @Query("UPDATE items SET categoryId = :categoryId, categorySource = 'AUTO' WHERE id = :itemId AND categoryId IS NULL")
     suspend fun setAuto(itemId: Long, categoryId: Long)
+
+    /** Replaces an automatic category with a better automatic one (the shop's kind); never a rule or my choice. */
+    @Query(
+        "UPDATE items SET categoryId = :categoryId, categorySource = 'AUTO' " +
+            "WHERE id = :itemId AND (categoryId IS NULL OR categorySource = 'AUTO')",
+    )
+    suspend fun replaceAuto(itemId: Long, categoryId: Long)
 
     /** Stable keys of usable categories with their names ("groceries.fish_seafood" -> "Groceries › Fish & seafood"). */
     @Query(

@@ -60,6 +60,11 @@ class AiSettings(context: Context) {
         set(v) = prefs.edit().putString("autoModel", v).apply()
 
     /** Last result, shown in the AI settings ("12 products categorised" / the error). */
+    /** After a failure the AI is not asked again automatically until then (epoch millis). */
+    var pausedUntil: Long
+        get() = prefs.getLong("paused_until", 0)
+        set(v) = prefs.edit().putLong("paused_until", v).apply()
+
     var lastStatus: String?
         get() = prefs.getString("status", null)
         set(v) = prefs.edit().putString("status", v).apply()

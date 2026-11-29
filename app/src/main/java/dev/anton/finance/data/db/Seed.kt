@@ -270,6 +270,30 @@ internal object Seed {
         }
     }
 
+    /**
+     * Starter subcategories added after release, found by their parent's stable key (names follow
+     * the language). Added once if missing; the name is set by [dev.anton.finance.data.StarterNames].
+     */
+    private val laterSubcategories = listOf(
+        Triple("cafes_restaurants", "drinks", "🍹"),
+    )
+
+    fun ensureLaterStarters(db: SupportSQLiteDatabase) {
+        laterSubcategories.forEach { (parentKey, key, icon) ->
+            val full = "$parentKey.$key"
+            val exists = db.query("SELECT 1 FROM categories WHERE stableKey = ?", arrayOf(full)).use { it.moveToFirst() }
+            if (exists) return@forEach
+            val parent = db.query("SELECT id, color FROM categories WHERE stableKey = ?", arrayOf(parentKey)).use {
+                if (it.moveToFirst()) it.getLong(0) to (if (it.isNull(1)) null else it.getLong(1)) else null
+            } ?: return@forEach
+            val position = db.query("SELECT COALESCE(MAX(position), 0) + 1 FROM categories").use { it.moveToFirst(); it.getInt(0) }
+            db.execSQL(
+                "INSERT INTO categories (name, parentId, color, icon, archived, position, stableKey) VALUES (?, ?, ?, ?, 0, ?, ?)",
+                arrayOf<Any?>(key.replaceFirstChar { it.uppercase() }, parent.first, parent.second, icon, position, full),
+            )
+        }
+    }
+
     fun seedAll(db: SupportSQLiteDatabase) {
         insertCategories(db, categoriesV1 + categoriesV2)
         insertCurrencies(db)
@@ -279,5 +303,6 @@ internal object Seed {
         insertCashAccount(db)
         applyV6(db)
         applyV14(db)
+        ensureLaterStarters(db)
     }
 }

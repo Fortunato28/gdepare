@@ -14,7 +14,11 @@ class FinanceApp : Application() {
         container.enqueuePendingDownloads()
         container.ratesScheduler.schedule()
         // Products without a category (also the old ones) get a guess; cheap, runs on every start.
-        container.appScope.launch { runCatching { container.autoCategorizer.run() } }
+        container.appScope.launch {
+            // Starter categories added in updates (e.g. Cafes › Drinks) before categorising.
+            runCatching { dev.anton.finance.data.db.Seed.ensureLaterStarters(container.database.openHelper.writableDatabase) }
+            runCatching { container.autoCategorizer.run() }
+        }
         dev.anton.finance.news.NewsWorker.schedule(androidx.work.WorkManager.getInstance(this))
         container.appScope.launch { runCatching { container.developerNews.refreshIfOld() } }
     }

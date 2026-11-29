@@ -36,6 +36,7 @@ object StarterNames {
         "cafes_restaurants.restaurants" to Triple("Restaurants", "Рестораны", "Ресторани"),
         "cafes_restaurants.fast_food" to Triple("Fast food", "Фастфуд", "Брза храна"),
         "cafes_restaurants.food_delivery" to Triple("Food delivery", "Доставка еды", "Достава хране"),
+        "cafes_restaurants.drinks" to Triple("Drinks", "Напитки", "Пића"),
         "transport" to Triple("Transport", "Транспорт", "Превоз"),
         "transport.public_transport" to Triple("Public transport", "Общественный транспорт", "Јавни превоз"),
         "transport.taxi" to Triple("Taxi", "Такси", "Такси"),
@@ -97,6 +98,7 @@ object StarterNames {
 
     /** Renames starter categories that still carry a starter name into [lang]. */
     fun apply(db: SupportSQLiteDatabase, lang: Lang) {
+        dev.anton.finance.data.db.Seed.ensureLaterStarters(db)
         val rows = mutableListOf<Triple<Long, String, String>>()
         db.query("SELECT id, stableKey, name FROM categories WHERE stableKey IS NOT NULL").use { c ->
             while (c.moveToNext()) rows += Triple(c.getLong(0), c.getString(1), c.getString(2))

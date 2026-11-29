@@ -443,7 +443,7 @@
     <string name="about_data_off_t">🔎 Open Food Facts</string>
     <string name="about_data_off">Только штрихкод товара, чтобы узнать, что это за товар.</string>
     <string name="about_data_ai_t">✨ ИИ (выключен, пока вы его не включите)</string>
-    <string name="about_data_ai">Только названия товаров — выбранному вами ИИ-провайдеру, с вашим ключом.</string>
+    <string name="about_data_ai">Только названия товаров (и, если известно, тип магазина, например «аптека» — но не его название) — выбранному вами ИИ-провайдеру, с вашим ключом.</string>
     <string name="about_data_ocr_t">📷 Распознавание текста</string>
     <string name="about_data_ocr">Работает на телефоне. Модели распознавания один раз загружаются с GitHub; фото никуда не отправляются.</string>
     <string name="about_data_feedback_t">💬 Обратная связь</string>

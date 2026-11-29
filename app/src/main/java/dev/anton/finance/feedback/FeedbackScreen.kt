@@ -112,7 +112,7 @@ fun FeedbackScreen(settings: AppSettings, language: String, onBack: () -> Unit) 
                 else Feedback.preparePictures(context, pictures.map(android.net.Uri::parse))
                 context.startActivity(
                     if (attached.isEmpty()) Feedback.intent(subject, body)
-                    else Feedback.intentWithPictures(subject, body, attached),
+                    else Feedback.intentWithPictures(context, subject, body, attached),
                 )
                 field = androidx.compose.ui.text.input.TextFieldValue("")
                 pictures = emptyList()

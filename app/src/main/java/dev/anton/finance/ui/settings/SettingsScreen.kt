@@ -68,6 +68,7 @@ fun SettingsScreen(
     val languageNames = listOf("" to systemDefault) + dev.anton.finance.util.AppLanguage.choices
     var sizeDialog by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     var startDialog by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var buttonsDialog by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -87,14 +88,17 @@ fun SettingsScreen(
                         "🚀", 0xFF5C6BC0, stringResource(R.string.start_screen),
                         stringResource(if (startOnCamera) R.string.start_camera else R.string.start_expenses),
                     ) { startDialog = true }
-                    SwitchRow(
-                        "➕", 0xFF8D6E63, stringResource(R.string.button_manual),
-                        stringResource(R.string.button_manual_sub), showAddButtons, onShowAddButtons,
-                    )
-                    SwitchRow(
-                        "🖼️", 0xFF26C6DA, stringResource(R.string.button_gallery),
-                        stringResource(R.string.button_gallery_sub), showGalleryButton, onShowGalleryButton,
-                    )
+                    MenuRow(
+                        "➕", 0xFF8D6E63, stringResource(R.string.manual_addition),
+                        stringResource(
+                            when {
+                                showAddButtons && showGalleryButton -> R.string.manual_addition_both
+                                showAddButtons -> R.string.manual_addition_plus
+                                showGalleryButton -> R.string.manual_addition_gallery
+                                else -> R.string.manual_addition_none
+                            },
+                        ),
+                    ) { buttonsDialog = true }
                     MenuRow("🌐", 0xFF26A69A, stringResource(R.string.language),
                         languageNames.firstOrNull { it.first == language }?.second ?: language) { languageDialog = true }
                     MenuRow("🌗", 0xFF78909C, stringResource(R.string.theme), themeNames[themeMode]) { themeDialog = true }
@@ -137,6 +141,25 @@ fun SettingsScreen(
     }
     if (sizeDialog) {
         DisplaySizeDialog(uiScale, onPick = onUiScale, onDismiss = { sizeDialog = false })
+    }
+    if (buttonsDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { buttonsDialog = false },
+            title = { Text(stringResource(R.string.manual_addition)) },
+            text = {
+                Column {
+                    Text(
+                        stringResource(R.string.manual_addition_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                    SwitchRow("➕", 0xFF8D6E63, stringResource(R.string.button_manual), stringResource(R.string.button_manual_sub), showAddButtons, onShowAddButtons, inset = 0.dp)
+                    SwitchRow("🖼️", 0xFF26C6DA, stringResource(R.string.button_gallery), stringResource(R.string.button_gallery_sub), showGalleryButton, onShowGalleryButton, inset = 0.dp)
+                }
+            },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { buttonsDialog = false }) { Text(stringResource(R.string.done)) } },
+        )
     }
     if (startDialog) {
         StartScreenDialog(startOnCamera, onPick = { onStartOnCamera(it); startDialog = false }, onDismiss = { startDialog = false })
@@ -254,9 +277,12 @@ private fun Group(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun SwitchRow(emoji: String, color: Long, title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun SwitchRow(
+    emoji: String, color: Long, title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit,
+    inset: androidx.compose.ui.unit.Dp = 16.dp,
+) {
     Row(
-        Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = inset, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         dev.anton.finance.ui.category.CategoryIcon(emoji, color, size = 40.dp)

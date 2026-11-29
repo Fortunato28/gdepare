@@ -489,4 +489,10 @@
     <string name="button_gallery_sub">Import a receipt photo from the phone</string>
     <string name="feedback_add_pictures">Add screenshots or photos (%1$d of %2$d)</string>
     <string name="feedback_pictures_privacy">Screenshots can show your amounts: turn on privacy mode (👁) first, or crop them.</string>
+    <string name="manual_addition">Manual addition</string>
+    <string name="manual_addition_both">＋ and 🖼 buttons on Expenses</string>
+    <string name="manual_addition_plus">Only the ＋ button</string>
+    <string name="manual_addition_gallery">Only the 🖼 button</string>
+    <string name="manual_addition_none">Hidden: only scanning</string>
+    <string name="manual_addition_hint">Buttons on the Expenses screen. Scanning is always in the bottom bar.</string>
 </resources>

@@ -503,4 +503,10 @@
     <string name="button_gallery_sub">Увоз фотографије рачуна са телефона</string>
     <string name="feedback_add_pictures">Додај снимке екрана или фотографије (%1$d од %2$d)</string>
     <string name="feedback_pictures_privacy">На снимцима екрана могу бити ваши износи: прво укључите режим приватности (👁) или их исеците.</string>
+    <string name="manual_addition">Ручно додавање</string>
+    <string name="manual_addition_both">Дугмад ＋ и 🖼 на „Трошковима“</string>
+    <string name="manual_addition_plus">Само дугме ＋</string>
+    <string name="manual_addition_gallery">Само дугме 🖼</string>
+    <string name="manual_addition_none">Сакривено: само скенирање</string>
+    <string name="manual_addition_hint">Дугмад на екрану „Трошкови“. Скенирање је увек у доњој траци.</string>
 </resources>

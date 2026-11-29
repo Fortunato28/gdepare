@@ -519,4 +519,10 @@
     <string name="button_gallery_sub">Загрузить фото чека с телефона</string>
     <string name="feedback_add_pictures">Добавить скриншоты или фото (%1$d из %2$d)</string>
     <string name="feedback_pictures_privacy">На скриншотах могут быть ваши суммы: сначала включите режим приватности (👁) или обрежьте их.</string>
+    <string name="manual_addition">Ручное добавление</string>
+    <string name="manual_addition_both">Кнопки ＋ и 🖼 на «Тратах»</string>
+    <string name="manual_addition_plus">Только кнопка ＋</string>
+    <string name="manual_addition_gallery">Только кнопка 🖼</string>
+    <string name="manual_addition_none">Скрыты: только сканирование</string>
+    <string name="manual_addition_hint">Кнопки на экране «Траты». Сканирование всегда есть в нижней панели.</string>
 </resources>

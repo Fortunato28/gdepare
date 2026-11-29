@@ -32,11 +32,12 @@ object Feedback {
     const val MAX_PICTURES = 5
 
     /**
-     * With pictures: ACTION_SEND_MULTIPLE limited to email apps (the mailto: selector); the images
-     * are our own copies shared read-only through the FileProvider.
+     * With pictures. ACTION_SENDTO can't carry attachments, and a mailto: selector on SEND_MULTIPLE
+     * fails on many phones ("no email app"). So: find the email apps (those that handle mailto:)
+     * and send SEND_MULTIPLE to them directly; if none is found, the normal share sheet.
      */
-    fun intentWithPictures(subject: String, body: String, pictures: List<Uri>): Intent =
-        Intent(Intent.ACTION_SEND_MULTIPLE)
+    fun intentWithPictures(context: android.content.Context, subject: String, body: String, pictures: List<Uri>): Intent {
+        val base = Intent(Intent.ACTION_SEND_MULTIPLE)
             .setType("image/jpeg")
             .putExtra(Intent.EXTRA_EMAIL, arrayOf(ADDRESS))
             .putExtra(Intent.EXTRA_SUBJECT, subject)
@@ -47,8 +48,17 @@ object Feedback {
                 clipData = android.content.ClipData.newRawUri(null, pictures.first()).also { c ->
                     pictures.drop(1).forEach { c.addItem(android.content.ClipData.Item(it)) }
                 }
-                selector = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
             }
+        val pm = context.packageManager
+        val emailApps = pm.queryIntentActivities(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")), 0)
+            .map { it.activityInfo.packageName }.distinct()
+        val targets = emailApps.map { Intent(base).setPackage(it) }.filter { it.resolveActivity(pm) != null }
+        return when (targets.size) {
+            0 -> Intent.createChooser(base, null)
+            1 -> targets[0]
+            else -> Intent.createChooser(targets[0], null).putExtra(Intent.EXTRA_INITIAL_INTENTS, targets.drop(1).toTypedArray())
+        }
+    }
 
     /**
      * Copies the picked pictures into cacheDir/feedback as JPEGs of at most 1600 px (smaller email,

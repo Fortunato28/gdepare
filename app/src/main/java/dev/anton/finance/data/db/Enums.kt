@@ -13,6 +13,9 @@ enum class ReceiptSource {
 
     /** Created automatically by a recurring expense (subscription, rent...). */
     RECURRING,
+
+    /** Created from a payment confirmation email (Booking.com) seen in a mail app's notification. */
+    EMAIL,
 }
 
 enum class Frequency { MONTHLY, WEEKLY, YEARLY, EVERY_N_DAYS }

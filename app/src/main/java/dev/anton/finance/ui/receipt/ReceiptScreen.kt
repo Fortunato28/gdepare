@@ -216,6 +216,7 @@ fun ReceiptScreen(
                         when (receipt.source) {
                             ReceiptSource.RECURRING -> Chip(stringResource(R.string.label_recurring))
                             ReceiptSource.WALLET -> Chip(stringResource(R.string.label_no_receipt))
+                            ReceiptSource.EMAIL -> Chip(stringResource(R.string.label_email))
                             else -> if (receipt.recurringId != null) Chip(stringResource(R.string.label_recurring))
                         }
                     }
@@ -397,7 +398,10 @@ fun ReceiptScreen(
                 }
                 receipt.paymentMethod?.let { Detail(stringResource(R.string.paid_by), paymentName(it)) }
                 receipt.pfrNumber?.let { Detail(stringResource(R.string.fiscal_number), it) }
-                state.raw.firstOrNull()?.let { Detail(stringResource(R.string.qr_link), it.qrUrl) }
+                state.raw.firstOrNull()?.let {
+                    if (it.qrUrl.startsWith("booking:")) Detail(stringResource(R.string.booking_confirmation), it.qrUrl.removePrefix("booking:"))
+                    else Detail(stringResource(R.string.qr_link), it.qrUrl)
+                }
                 Detail(stringResource(R.string.added_on), Time.formatDay(Time.localDate(receipt.createdAt)) + ", " + Time.formatTime(receipt.createdAt))
             }
         }

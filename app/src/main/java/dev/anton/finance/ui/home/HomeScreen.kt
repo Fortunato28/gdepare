@@ -464,6 +464,7 @@ private fun ReceiptRow(
                 row.accountName?.let { Pill("${row.accountIcon.orEmpty()} $it", row.accountColor) }
                 if (row.source == ReceiptSource.RECURRING) Pill(stringResource(R.string.label_recurring), null)
                 if (row.source == ReceiptSource.WALLET) Pill(stringResource(R.string.label_no_receipt), null)
+                if (row.source == ReceiptSource.EMAIL) Pill(stringResource(R.string.label_email), null)
                 if (row.fromPhoto) Pill(stringResource(R.string.label_recognized), 0xFFFFA726)
                 problem?.let { Pill(it, 0xFFEF5350) }
             }

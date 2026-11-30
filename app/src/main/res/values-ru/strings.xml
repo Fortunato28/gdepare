@@ -267,7 +267,7 @@
     <string name="tab_recurring">Регулярные</string>
     <string name="more">Ещё</string>
     <string name="google_wallet">Google Wallet</string>
-    <string name="google_wallet_sub">Ловить оплаты картой, закрывать уведомления Wallet</string>
+    <string name="google_wallet_sub">Ловить оплаты картой и письма об оплате Booking.com</string>
     <plurals name="inbox_payments">
         <item quantity="one">%1$d оплата картой без чека</item>
         <item quantity="few">%1$d оплаты картой без чека</item>
@@ -448,7 +448,7 @@
     <string name="about_data_ocr">Работает на телефоне. Модели распознавания один раз загружаются с GitHub; фото никуда не отправляются.</string>
     <string name="about_data_feedback_t">💬 Обратная связь</string>
     <string name="about_data_feedback">Только когда вы нажимаете «Отправить»: ваше сообщение и приложенные картинки, версия приложения, модель телефона, версия Android и язык — через ваше почтовое приложение. Речь распознаёт речевой сервис телефона (Google).</string>
-    <string name="about_data_never">Никогда не отправляются: фото чеков, суммы, магазины, счета, балансы, ваши уведомления Google Wallet.</string>
+    <string name="about_data_never">Никогда не отправляются: фото чеков, суммы, магазины, счета, балансы, ваши уведомления Google Wallet и письма.</string>
     <string name="feedback_listening">Слушаю… говорите</string>
     <string name="feedback_stop">Стоп</string>
     <string name="feedback_mic_denied">Разрешите микрофон, чтобы диктовать</string>
@@ -562,4 +562,11 @@
     <string name="ai_send_shops_text">По умолчанию выключено. ИИ получает и название магазина («PIETRA VRACAR»), определяет, что это за место (ресторан, бар, аптека…), и раскладывает его товары с учётом этого. О каждом магазине спрашивается один раз.</string>
     <string name="ai_read_photos">Читать чеки без рабочего QR-кода</string>
     <string name="ai_read_photos_text">По умолчанию выключено. Если QR-код не читается (мятый или выцветший чек), фото чека отправляются ИИ, и он читает магазин, дату, сумму и товары. Намного лучше, чем распознавание на телефоне. Отправляется всё фото: всё, что напечатано на чеке, попадает к провайдеру ИИ.</string>
+    <string name="email_added">Добавлено из письма: %1$s %2$s</string>
+    <string name="email_added_hint">Оплата Booking.com. Откройте, чтобы проверить или изменить.</string>
+    <string name="notify_email_added">Трата добавлена из письма Booking.com</string>
+    <string name="label_email">✉️ из письма</string>
+    <string name="booking_confirmation">Подтверждение Booking.com</string>
+    <string name="booking_read">Добавлять оплаты Booking.com из почты</string>
+    <string name="booking_read_text">Когда почтовое приложение (Gmail и другие) показывает письмо Booking.com «Payment successful», GdePare сам добавляет трату. Другие письма не читаются и не сохраняются; PIN бронирования не сохраняется никогда.</string>
 </resources>

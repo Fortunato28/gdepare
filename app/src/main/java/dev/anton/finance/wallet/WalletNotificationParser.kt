@@ -34,7 +34,8 @@ object WalletNotificationParser {
         return ParsedPayment(title?.trim()?.ifEmpty { null }, amount, currency, card)
     }
 
-    private fun findAmount(s: String): Pair<String, String>? {
+    /** Currency code and the amount as written, from the first amount in [s]. */
+    fun findAmount(s: String): Pair<String, String>? {
         codeBefore.find(s)?.let { return it.groupValues[1] to it.groupValues[2] }
         symBefore.find(s)?.let { return symbols.getValue(it.groupValues[1]) to it.groupValues[2] }
         after.find(s)?.let { m ->

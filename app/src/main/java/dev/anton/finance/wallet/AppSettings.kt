@@ -90,7 +90,19 @@ class AppSettings(context: Context) {
         get() = prefs.getInt(KEY_FEEDBACK_COUNT, 0)
         set(v) = prefs.edit().putInt(KEY_FEEDBACK_COUNT, v).apply()
 
+    /** Booking.com payment emails (in mail app notifications) become expenses by themselves. */
+    var readBookingEmails: Boolean
+        get() = prefs.getBoolean(KEY_READ_BOOKING, true)
+        set(v) = prefs.edit().putBoolean(KEY_READ_BOOKING, v).apply()
+
+    /** Notification when an expense was added from a payment email. */
+    var notifyEmailAdded: Boolean
+        get() = prefs.getBoolean(KEY_NOTIFY_EMAIL, true)
+        set(v) = prefs.edit().putBoolean(KEY_NOTIFY_EMAIL, v).apply()
+
     private companion object {
+        const val KEY_READ_BOOKING = "read_booking_emails"
+        const val KEY_NOTIFY_EMAIL = "notify_email_added"
         const val KEY_FEEDBACK_MONTH = "feedback_month"
         const val KEY_FEEDBACK_COUNT = "feedback_count"
         const val KEY_PRIVACY = "privacy_mode"

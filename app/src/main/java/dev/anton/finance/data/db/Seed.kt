@@ -276,6 +276,7 @@ internal object Seed {
      */
     private val laterSubcategories = listOf(
         Triple("cafes_restaurants", "drinks", "🍹"),
+        Triple("travel", "accommodation", "🏨"),
     )
 
     fun ensureLaterStarters(db: SupportSQLiteDatabase) {

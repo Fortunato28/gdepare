@@ -71,6 +71,7 @@ object StarterNames {
         "personal_care.hairdresser" to Triple("Hairdresser", "Парикмахер", "Фризер"),
         "education" to Triple("Education", "Образование", "Образовање"),
         "travel" to Triple("Travel", "Путешествия", "Путовања"),
+        "travel.accommodation" to Triple("Accommodation", "Жильё", "Смештај"),
         "gifts" to Triple("Gifts", "Подарки", "Поклони"),
         "pets" to Triple("Pets", "Питомцы", "Кућни љубимци"),
         "electronics" to Triple("Electronics", "Электроника", "Електроника"),

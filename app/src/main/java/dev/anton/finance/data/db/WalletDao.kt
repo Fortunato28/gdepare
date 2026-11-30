@@ -124,6 +124,37 @@ interface WalletDao {
     )
     suspend fun topCategory(receiptIds: List<Long>): Long?
 
+    /** An expense already made from this payment email (trashed ones count too: never made twice). */
+    @Query(
+        "SELECT r.id FROM raw_receipts w JOIN receipts r ON r.id = w.receiptId " +
+            "WHERE w.qrUrl = :key AND r.totalAmount = :amount AND r.currency = :currency LIMIT 1",
+    )
+    suspend fun emailExpense(key: String, amount: Long, currency: String): Long?
+
+    @Query("SELECT id FROM categories WHERE stableKey = :key AND archived = 0")
+    suspend fun categoryIdByKey(key: String): Long?
+
+    @Query("SELECT id FROM accounts WHERE isDefault = 1 AND archived = 0 LIMIT 1")
+    suspend fun defaultAccountId(): Long?
+
+    @Insert
+    suspend fun insertReceipt(receipt: ReceiptEntity): Long
+
+    @Insert
+    suspend fun insertItem(item: ItemEntity): Long
+
+    @Insert
+    suspend fun insertRaw(raw: RawReceiptEntity): Long
+
+    /** The expense, its one item and the email text it came from, together. */
+    @Transaction
+    suspend fun insertEmailExpense(receipt: ReceiptEntity, item: ItemEntity, raw: RawReceiptEntity): Long {
+        val id = insertReceipt(receipt)
+        insertItem(item.copy(receiptId = id))
+        insertRaw(raw.copy(receiptId = id))
+        return id
+    }
+
     companion object {
         /** Terminal time vs fiscal time differ by 1-2 minutes; manual entries can be a bit later. */
         const val MATCH_WINDOW_MS = 30 * 60 * 1000L

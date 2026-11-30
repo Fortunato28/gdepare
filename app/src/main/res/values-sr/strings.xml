@@ -257,7 +257,7 @@
     <string name="tab_recurring">Редовни</string>
     <string name="more">Још</string>
     <string name="google_wallet">Google Wallet</string>
-    <string name="google_wallet_sub">Хватај плаћања картицом, затварај обавештења Wallet-а</string>
+    <string name="google_wallet_sub">Хватај плаћања картицом и Booking.com мејлове о плаћању</string>
     <plurals name="inbox_payments">
         <item quantity="one">%1$d плаћање картицом без рачуна</item>
         <item quantity="few">%1$d плаћања картицом без рачуна</item>
@@ -433,7 +433,7 @@
     <string name="about_data_ocr">Ради на телефону. Модели за препознавање преузимају се једном са GitHub-а; фотографије се никуд не шаљу.</string>
     <string name="about_data_feedback_t">💬 Повратне информације</string>
     <string name="about_data_feedback">Само кад притиснете „Пошаљи“: ваша порука и приложене слике, верзија апликације, модел телефона, верзија Android-а и језик — преко ваше апликације за пошту. Говор препознаје говорни сервис телефона (Google).</string>
-    <string name="about_data_never">Никад се не шаљу: фотографије рачуна, износи, продавнице, рачуни, стања, ваша обавештења Google Wallet-а.</string>
+    <string name="about_data_never">Никад се не шаљу: фотографије рачуна, износи, продавнице, рачуни, стања, ваша обавештења Google Wallet-а и мејлови.</string>
     <string name="feedback_listening">Слушам… говорите</string>
     <string name="feedback_stop">Стоп</string>
     <string name="feedback_mic_denied">Дозволите микрофон да бисте диктирали</string>
@@ -545,4 +545,11 @@
     <string name="ai_send_shops_text">Подразумевано искључено. AI добија и назив продавнице („PIETRA VRACAR“), одређује какво је то место (ресторан, бар, апотека…) и по томе разврстава њене производе. За сваку продавницу пита се једном.</string>
     <string name="ai_read_photos">Читај рачуне без исправног QR кода</string>
     <string name="ai_read_photos_text">Подразумевано искључено. Ако се QR код не може прочитати (изгужван или избледео рачун), фотографије рачуна шаљу се AI-ју, који чита продавницу, датум, износ и производе. Много боље од препознавања на телефону. Шаље се цела фотографија: све што је одштампано на рачуну иде AI провајдеру.</string>
+    <string name="email_added">Додато из мејла: %1$s %2$s</string>
+    <string name="email_added_hint">Плаћање Booking.com. Отворите да проверите или измените.</string>
+    <string name="notify_email_added">Трошак додат из Booking.com мејла</string>
+    <string name="label_email">✉️ из мејла</string>
+    <string name="booking_confirmation">Booking.com потврда</string>
+    <string name="booking_read">Додај Booking.com плаћања из мејла</string>
+    <string name="booking_read_text">Када апликација за пошту (Gmail и друге) прикаже Booking.com мејл „Payment successful“, GdePare сам додаје трошак. Остали мејлови се не читају и не чувају; PIN резервације се никад не чува.</string>
 </resources>

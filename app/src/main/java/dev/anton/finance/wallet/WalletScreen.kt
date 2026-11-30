@@ -94,6 +94,7 @@ fun WalletScreen(
     var closeMatched by remember { mutableStateOf(viewModel.settings.closeWalletWhenMatched) }
     var closeAlways by remember { mutableStateOf(viewModel.settings.closeWalletAlways) }
     var remind by remember { mutableStateOf(viewModel.settings.remindUnmatched) }
+    var booking by remember { mutableStateOf(viewModel.settings.readBookingEmails) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         hasAccess = context.packageName in NotificationManagerCompat.getEnabledListenerPackages(context)
@@ -151,6 +152,16 @@ fun WalletScreen(
                     remind = it
                     viewModel.settings.remindUnmatched = it
                 }
+                SwitchRow(stringResource(R.string.booking_read), booking) {
+                    booking = it
+                    viewModel.settings.readBookingEmails = it
+                }
+                Text(
+                    stringResource(R.string.booking_read_text),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
                 HorizontalDivider(Modifier.padding(top = 8.dp))
             }
             val list = if (settingsOnly) emptyList() else payments.orEmpty()

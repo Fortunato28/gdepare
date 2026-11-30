@@ -121,6 +121,32 @@ class PaymentReminders(private val context: Context, private val settings: AppSe
         runCatching { NotificationManagerCompat.from(context).notify("recurring", receiptId.toInt(), n) }
     }
 
+    /** "Added from email: SJ Phuket Hotel THB 62,325". */
+    fun showEmailAdded(receiptId: Long, name: String, amount: Long, currency: String) {
+        if (!settings.notifyEmailAdded) return
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) return
+        ensureChannel()
+        val shown = if (settings.privacyMode) "" else Money.format(amount, currency)
+        val open = PendingIntent.getActivity(
+            context,
+            5_000_000 + receiptId.toInt(),
+            Intent(context, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_DESTINATION, MainActivity.DEST_RECEIPT_PREFIX + receiptId)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val n = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_camera)
+            .setContentTitle(context.getString(R.string.email_added, name, shown).trim())
+            .setContentText(context.getString(R.string.email_added_hint))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        runCatching { NotificationManagerCompat.from(context).notify("email", receiptId.toInt(), n) }
+    }
+
     fun cancel(paymentId: Long) = NotificationManagerCompat.from(context).cancel(TAG, paymentId.toInt())
 
     private fun ensureChannel() {

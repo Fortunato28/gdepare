@@ -89,6 +89,57 @@ class WalletRepository(
     }
 
     /**
+     * A payment confirmed by email (Booking.com, seen in a mail app's notification) becomes an expense
+     * by itself: the property's name, the amount paid, the email's time, Travel › Accommodation (or my
+     * rule for that name), the default account. The email's text is kept without the booking PIN. The
+     * same email seen again (re-shown, or in two mail apps) makes nothing new, even if the expense was
+     * deleted. Returns the new expense's id, or null.
+     */
+    suspend fun onPaymentEmail(postedAt: Long, title: String?, text: String?): Long? {
+        if (!settings.readBookingEmails) return null
+        val p = BookingEmailParser.parse(title, text) ?: return null
+        val key = BookingEmailParser.key(p.confirmation)
+        if (dao.emailExpense(key, p.amount, p.currency) != null) return null
+        val name = p.property ?: "Booking.com"
+        val normalized = dev.anton.finance.fiscal.ItemNames.normalize(name)
+        val mine = dao.ruleFor(normalized)
+        val categoryId = mine ?: dao.categoryIdByKey("travel.accommodation") ?: dao.categoryIdByKey("travel")
+        val receipt = ReceiptEntity(
+            source = ReceiptSource.EMAIL,
+            type = ReceiptType.SALE,
+            status = ReceiptStatus.MANUAL,
+            issuedAt = postedAt,
+            totalAmount = p.amount,
+            currency = p.currency,
+            note = name,
+            accountId = dao.defaultAccountId(),
+            createdAt = clock(),
+        )
+        val item = ItemEntity(
+            receiptId = 0,
+            position = 0,
+            name = name,
+            normalizedName = normalized,
+            quantity = 1000,
+            unitPrice = p.amount,
+            totalAmount = p.amount,
+            categoryId = categoryId,
+            categorySource = if (categoryId == null) null else if (mine != null) CategorySource.RULE else CategorySource.AUTO,
+        )
+        val raw = dev.anton.finance.data.db.RawReceiptEntity(
+            receiptId = 0,
+            qrUrl = key,
+            responseBody = BookingEmailParser.storable(title, text),
+            fetchedAt = postedAt,
+        )
+        val id = dao.insertEmailExpense(receipt, item, raw)
+        // A card payment caught from Google Wallet for this charge now has its expense.
+        matchAll()
+        reminders.showEmailAdded(id, name, p.amount, p.currency)
+        return id
+    }
+
+    /**
      * The same payment got a (usually better) merchant name: "PIETRA VRACAR" -> "Pietra Pizzeria & Cocktail Bar".
      * The payment takes it; a "no receipt" expense made from it is renamed and, unless I chose its
      * category myself (a rule for the merchant), gets the category guessed from the new name.

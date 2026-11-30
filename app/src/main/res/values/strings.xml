@@ -249,7 +249,7 @@
     <string name="tab_recurring">Recurring</string>
     <string name="more">More</string>
     <string name="google_wallet">Google Wallet</string>
-    <string name="google_wallet_sub">Catch card payments, close Wallet notifications</string>
+    <string name="google_wallet_sub">Catch card payments and Booking.com payment emails</string>
     <plurals name="inbox_payments">
         <item quantity="one">%1$d card payment without a receipt</item>
         <item quantity="other">%1$d card payments without a receipt</item>
@@ -420,7 +420,7 @@
     <string name="about_data_ocr">Runs on the phone. The recognition models are downloaded from GitHub once; photos are not sent anywhere.</string>
     <string name="about_data_feedback_t">💬 Feedback</string>
     <string name="about_data_feedback">Only when you press Send: your message and the pictures you attach, app version, phone model, Android version and language, through your own email app. Speech is recognised by the phone\'s speech service (Google).</string>
-    <string name="about_data_never">Never sent: receipt photos, amounts, shops, accounts, balances, your Google Wallet notifications.</string>
+    <string name="about_data_never">Never sent: receipt photos, amounts, shops, accounts, balances, your Google Wallet notifications and emails.</string>
     <string name="feedback_listening">Listening… speak now</string>
     <string name="feedback_stop">Stop</string>
     <string name="feedback_mic_denied">Allow the microphone to dictate</string>
@@ -530,4 +530,11 @@
     <string name="ai_send_shops_text">Off by default. The AI also gets the shop\'s name (“PIETRA VRACAR”), tells what kind of place an unknown shop is (restaurant, bar, pharmacy…) and sorts its products by that. Each shop is asked about once.</string>
     <string name="ai_read_photos">Read receipts without a working QR code</string>
     <string name="ai_read_photos_text">Off by default. When the QR code can\'t be read (crumpled or faded paper), the photos of the receipt are sent to the AI, which reads the shop, date, total and products. Much better than the phone\'s own recognition. The whole photo is sent: anything printed on the receipt goes to the AI provider.</string>
+    <string name="email_added">Added from email: %1$s %2$s</string>
+    <string name="email_added_hint">Booking.com payment. Open it to check or change.</string>
+    <string name="notify_email_added">Expense added from a Booking.com email</string>
+    <string name="label_email">✉️ from email</string>
+    <string name="booking_confirmation">Booking.com confirmation</string>
+    <string name="booking_read">Add Booking.com payments from email</string>
+    <string name="booking_read_text">When your mail app (Gmail and others) shows a Booking.com “Payment successful” email, GdePare adds the expense by itself. Other emails are ignored and not stored; the booking PIN is never kept.</string>
 </resources>

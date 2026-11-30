@@ -52,7 +52,30 @@ class AppContainer(private val context: Context) {
         dev.anton.finance.ocr.OcrRepository(
             database.ocrDao(), dev.anton.finance.ocr.OcrEngine(context), photoStore,
             apply = { id, draft -> applyRecognized(id, draft) },
+            readWithAi = { files, force -> readWithAi(files, force) },
         )
+    }
+
+    /** "Read receipts without a QR code" with the AI (opt-in): photos -> draft; null to use the phone's own recognition. */
+    private suspend fun readWithAi(files: List<java.io.File>, force: Boolean): dev.anton.finance.autocat.ReceiptReading? {
+        val ai = aiSettings
+        if (!ai.readPhotos || !ai.enabled || files.isEmpty()) return null
+        if (!force && System.currentTimeMillis() < ai.pausedUntil) return null
+        return try {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val jpegs = files.take(dev.anton.finance.autocat.AiImages.MAX_PHOTOS).mapNotNull { dev.anton.finance.autocat.AiImages.jpeg(it) }
+                if (jpegs.isEmpty()) null else aiCategorizer.readReceipt(jpegs)
+            }.also { if (it != null) ai.pausedUntil = 0 }
+        } catch (e: dev.anton.finance.autocat.AiCategorizer.AiException) {
+            ai.pausedUntil = System.currentTimeMillis() + dev.anton.finance.autocat.AiCategorizer.pauseAfter(e)
+            ai.lastStatus = "Error reading a receipt photo: " + e.message
+            android.util.Log.w("OcrAi", "AI could not read the receipt: ${e.message?.take(200)}")
+            null
+        } catch (e: Exception) {
+            // No connection or a strange answer: the phone's own recognition does it.
+            android.util.Log.w("OcrAi", "AI reading failed: ${e.javaClass.simpleName}")
+            null
+        }
     }
 
     /** Recognised text -> receipt: products if they add up, category by my rules or the shop, default account. */
@@ -63,7 +86,8 @@ class AppContainer(private val context: Context) {
             ?.let { wallet.categoryIdByName(it) }
         // Products: my rule, else the dictionary (run below); unknown ones stay without a category.
         // A receipt read without products is one item named after the shop: guess by the shop.
-        val fallback = shopGuess ?: wallet.categoryIdByName("Other")
+        // Not "Other": unknown stays without a category, so it shows up to be sorted (or the AI sorts it).
+        val fallback = shopGuess
         suspend fun categoryFor(name: String) = wallet.ruleFor(dev.anton.finance.fiscal.ItemNames.normalize(name))
         val useItems = d.items.isNotEmpty() && kotlin.math.abs(d.items.sumOf { it.total } - total) <= total / 100
         val items = if (useItems) {
@@ -88,7 +112,7 @@ class AppContainer(private val context: Context) {
         val currency = d.currency ?: database.currencyDao().defaultCode() ?: "RSD"
         database.receiptDao().applyRecognized(
             id, total, currency,
-            d.date?.let { dev.anton.finance.util.Time.toEpochMillis(it, java.time.LocalTime.NOON) },
+            d.date?.let { dev.anton.finance.util.Time.toEpochMillis(it, d.time ?: java.time.LocalTime.NOON) },
             d.shop, database.accountDao().defaultId(), items,
         )
         autoCategorizer.run()
@@ -96,8 +120,8 @@ class AppContainer(private val context: Context) {
     val photoCleaner by lazy { dev.anton.finance.storage.PhotoCleaner(database.photoDao(), photoStore) }
     val fetchScheduler by lazy { FetchScheduler(WorkManager.getInstance(context)) }
     val captureRepository by lazy {
-        CaptureRepository(database.captureDao(), photoStore, fetchScheduler) { receiptId ->
-            dev.anton.finance.ocr.OcrWorker.enqueue(WorkManager.getInstance(context), receiptId, delaySeconds = 20)
+        CaptureRepository(database.captureDao(), photoStore, fetchScheduler) { receiptId, delaySeconds ->
+            dev.anton.finance.ocr.OcrWorker.enqueue(WorkManager.getInstance(context), receiptId, delaySeconds)
         }
     }
 

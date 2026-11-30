@@ -375,7 +375,7 @@
     <string name="auto_categories_sub">Sam razvrstava proizvode po kategorijama</string>
     <string name="auto_categories_how">Proizvodi bez kategorije sami je dobijaju (oznaka ✨ auto): prvo po vašim pravilima, zatim po ugrađenom rečniku, zatim po zajedničkom katalogu GdePare, zatim po bar-kodu u Open Food Facts (besplatno, šalje se samo bar-kod), zatim — ako uključite — pomoću AI. Svaki odgovor se čuva, pa se isti proizvod nikad ne traži dvaput. Ispravite kategoriju i ona postaje vaše pravilo.</string>
     <string name="ai_title">AI</string>
-    <string name="ai_privacy">Šalju se samo nazivi proizvoda (bez iznosa i datuma), vrsta prodavnice kada je poznata („apoteka“) i vaši izbori kategorija za proizvode kao primeri, da bi AI razvrstavao kao vi. Nazivi prodavnica samo ako dozvolite ispod. Koristite svoj nalog i ključ kod provajdera; košta delić centa po računu. Ključ se čuva šifrovan samo na ovom telefonu.</string>
+    <string name="ai_privacy">Šalju se samo nazivi proizvoda (bez iznosa i datuma), vrsta prodavnice kada je poznata („apoteka“) i vaši izbori kategorija za proizvode kao primeri, da bi AI razvrstavao kao vi. Nazivi prodavnica i fotografije računa samo ako dozvolite ispod. Koristite svoj nalog i ključ kod provajdera; košta delić centa po računu. Ključ se čuva šifrovan samo na ovom telefonu.</string>
     <string name="ai_off">Isključeno</string>
     <string name="ai_key">API ključ</string>
     <string name="ai_get_key">Nabavi ključ na sajtu provajdera</string>
@@ -428,7 +428,7 @@
     <string name="about_data_off_t">🔎 Open Food Facts</string>
     <string name="about_data_off">Samo bar-kod proizvoda, da se sazna kakav je to proizvod.</string>
     <string name="about_data_ai_t">✨ AI (isključen dok ga ne uključite)</string>
-    <string name="about_data_ai">Nazivi proizvoda, vrsta prodavnice („apoteka“) i vaši izbori kategorija za proizvode kao primeri; naziv prodavnice samo ako je uključeno „Šalji i nazive prodavnica“. AI provajderu kog ste izabrali, sa vašim ključem.</string>
+    <string name="about_data_ai">Nazivi proizvoda, vrsta prodavnice („apoteka“) i vaši izbori kategorija za proizvode kao primeri; naziv prodavnice samo ako je uključeno „Šalji i nazive prodavnica“; fotografije računa bez ispravnog QR koda samo ako je uključeno „Čitaj račune bez ispravnog QR koda“. AI provajderu kog ste izabrali, sa vašim ključem.</string>
     <string name="about_data_ocr_t">📷 Prepoznavanje teksta</string>
     <string name="about_data_ocr">Radi na telefonu. Modeli za prepoznavanje preuzimaju se jednom sa GitHub-a; fotografije se nikud ne šalju.</string>
     <string name="about_data_feedback_t">💬 Povratne informacije</string>
@@ -543,4 +543,6 @@
     <string name="restore_delete_text">Sklonjena baza i fotografije (%1$s) brišu se sa telefona. Ovo ne može da se poništi.</string>
     <string name="ai_send_shops">Šalji i nazive prodavnica</string>
     <string name="ai_send_shops_text">Podrazumevano isključeno. AI dobija i naziv prodavnice („PIETRA VRACAR“), određuje kakvo je to mesto (restoran, bar, apoteka…) i po tome razvrstava njene proizvode. Za svaku prodavnicu pita se jednom.</string>
+    <string name="ai_read_photos">Čitaj račune bez ispravnog QR koda</string>
+    <string name="ai_read_photos_text">Podrazumevano isključeno. Ako se QR kod ne može pročitati (izgužvan ili izbledeo račun), fotografije računa šalju se AI-ju, koji čita prodavnicu, datum, iznos i proizvode. Mnogo bolje od prepoznavanja na telefonu. Šalje se cela fotografija: sve što je odštampano na računu ide AI provajderu.</string>
 </resources>

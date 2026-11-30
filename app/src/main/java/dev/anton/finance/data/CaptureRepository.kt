@@ -20,8 +20,8 @@ class CaptureRepository(
     private val dao: CaptureDao,
     val photoStore: PhotoStore,
     private val fetchScheduler: FetchScheduler,
-    /** A photo was added to a receipt without QR: read its text (stage 12). */
-    private val onNoQrPhoto: (receiptId: Long) -> Unit = {},
+    /** A receipt without QR got a photo: read its text (stage 12), after [delaySeconds]. */
+    private val readText: (receiptId: Long, delaySeconds: Long) -> Unit = { _, _ -> },
 ) {
     /** Saves the photo file first, then records it in the database. */
     suspend fun savePhoto(
@@ -36,10 +36,14 @@ class CaptureRepository(
         if (result.outcome == PhotoOutcome.NEW_WITH_QR || result.outcome == PhotoOutcome.QR_ADDED) {
             fetchScheduler.enqueue(result.receiptId)
         } else if (dao.receipt(result.receiptId)?.status == ReceiptStatus.NO_QR) {
-            onNoQrPhoto(result.receiptId)
+            // A little later, so further photos of the same long receipt are included; closing the camera starts it at once.
+            readText(result.receiptId, 20)
         }
         return result
     }
+
+    /** The camera closed after taking photos: read the receipt now (the worker skips receipts that have a QR). */
+    fun readNow(receiptId: Long) = readText(receiptId, 0)
 
     /** Manual retry of a failed download. */
     suspend fun retryDownload(receiptId: Long) {

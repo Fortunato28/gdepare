@@ -73,6 +73,14 @@ class AiSettings(context: Context) {
         get() = prefs.getBoolean("send_shop_names", false)
         set(v) = prefs.edit().putBoolean("send_shop_names", v).apply()
 
+    /**
+     * Off by default: a receipt whose QR code can't be read is read by the AI from its photos (the
+     * whole photo is sent). Much better than the phone's own text recognition on crumpled or faded paper.
+     */
+    var readPhotos: Boolean
+        get() = prefs.getBoolean("read_photos", false)
+        set(v) = prefs.edit().putBoolean("read_photos", v).apply()
+
     var lastStatus: String?
         get() = prefs.getString("status", null)
         set(v) = prefs.edit().putString("status", v).apply()

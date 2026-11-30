@@ -1,6 +1,10 @@
 package dev.anton.finance.autocat
 
 import java.io.IOException
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.LocalTime
+import java.util.Base64
 import java.util.concurrent.TimeUnit
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -88,6 +92,18 @@ class AiCategorizer(
         }.toMap()
     }
 
+    /**
+     * Reads a receipt from its photos (only when the user switched "Read receipts without a QR code" on):
+     * JPEGs go to the AI, the answer is a draft like the one from the phone's own text recognition.
+     * Null when the AI could not read a total.
+     */
+    fun readReceipt(jpegs: List<ByteArray>): ReceiptReading? {
+        val text = send(READ, "Read this receipt.", jpegs)
+        val json = text.substring(text.indexOf('{').coerceAtLeast(0), text.lastIndexOf('}') + 1)
+            .ifEmpty { throw AiException("No JSON in the answer") }
+        return parseReading(json)?.copy(model = lastModel)
+    }
+
     /** The model that answered last (shown after Test in "auto" mode). */
     @Volatile var lastModel: String? = null
 
@@ -120,12 +136,12 @@ class AiCategorizer(
     private fun version(id: String): Double =
         Regex("""(\d+(?:\.\d+)?)""").find(id)?.value?.toDoubleOrNull() ?: 0.0
 
-    private fun send(system: String, user: String): String {
+    private fun send(system: String, user: String, images: List<ByteArray> = emptyList()): String {
         var last: AiException? = null
         for (model in candidates()) {
             repeat(2) { attempt ->
                 try {
-                    return sendTo(model, system, user).also {
+                    return sendTo(model, system, user, images).also {
                         lastModel = model
                         if (settings.model == AiProvider.AUTO) settings.autoModel = model
                     }
@@ -139,8 +155,9 @@ class AiCategorizer(
         throw last ?: AiException("No model answered")
     }
 
-    private fun sendTo(model: String, system: String, user: String): String {
+    private fun sendTo(model: String, system: String, user: String, images: List<ByteArray>): String {
         val provider = settings.provider ?: throw AiException("AI is off")
+        val pics = images.map { Base64.getEncoder().encodeToString(it) }
         val key = settings.apiKey.orEmpty()
         val base = settings.baseUrl()
         val request = when (provider) {
@@ -153,7 +170,22 @@ class AiCategorizer(
                         put("max_tokens", 8000)
                         put("system", system)
                         put("output_config", buildJsonObject { put("effort", "low") })
-                        put("messages", buildJsonArray { add(message("user", user)) })
+                        put("messages", buildJsonArray {
+                            add(buildJsonObject {
+                                put("role", "user")
+                                put("content", buildJsonArray {
+                                    pics.forEach { data ->
+                                        add(buildJsonObject {
+                                            put("type", "image")
+                                            put("source", buildJsonObject {
+                                                put("type", "base64"); put("media_type", "image/jpeg"); put("data", data)
+                                            })
+                                        })
+                                    }
+                                    add(buildJsonObject { put("type", "text"); put("text", user) })
+                                })
+                            })
+                        })
                     }.body(),
                 )
             AiProvider.GEMINI -> Request.Builder().url("$base/v1beta/models/$model:generateContent")
@@ -164,7 +196,14 @@ class AiCategorizer(
                         put("contents", buildJsonArray {
                             add(buildJsonObject {
                                 put("role", "user")
-                                put("parts", buildJsonArray { add(buildJsonObject { put("text", user) }) })
+                                put("parts", buildJsonArray {
+                                    pics.forEach { data ->
+                                        add(buildJsonObject {
+                                            put("inline_data", buildJsonObject { put("mime_type", "image/jpeg"); put("data", data) })
+                                        })
+                                    }
+                                    add(buildJsonObject { put("text", user) })
+                                })
                             })
                         })
                         put("generationConfig", buildJsonObject {
@@ -181,7 +220,21 @@ class AiCategorizer(
                 .post(
                     buildJsonObject {
                         put("model", model)
-                        put("messages", buildJsonArray { add(message("system", system)); add(message("user", user)) })
+                        put("messages", buildJsonArray {
+                            add(message("system", system))
+                            if (pics.isEmpty()) add(message("user", user)) else add(buildJsonObject {
+                                put("role", "user")
+                                put("content", buildJsonArray {
+                                    add(buildJsonObject { put("type", "text"); put("text", user) })
+                                    pics.forEach { data ->
+                                        add(buildJsonObject {
+                                            put("type", "image_url")
+                                            put("image_url", buildJsonObject { put("url", "data:image/jpeg;base64,$data") })
+                                        })
+                                    }
+                                })
+                            })
+                        })
                         put("response_format", buildJsonObject { put("type", "json_object") })
                     }.body(),
                 )
@@ -268,6 +321,55 @@ class AiCategorizer(
         }
         private val RETRY_NEXT = setOf(404, 429, 500, 502, 503, 504)
 
+        /** The AI's answer about a receipt photo -> draft. Amounts as decimal strings or numbers, never via Double. */
+        fun parseReading(json: String): ReceiptReading? {
+            val o = runCatching { Json.parseToJsonElement(json).jsonObject }.getOrNull() ?: return null
+            fun str(e: JsonElement?) = (e as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() && it != "null" }
+            fun hundredths(e: JsonElement?): Long? = str(e)?.replace(" ", "")?.replace(',', '.')
+                ?.let { runCatching { BigDecimal(it).movePointRight(2).setScale(0, java.math.RoundingMode.HALF_UP).longValueExact() }.getOrNull() }
+            fun thousandths(e: JsonElement?): Long? = str(e)?.replace(',', '.')
+                ?.let { runCatching { BigDecimal(it).movePointRight(3).setScale(0, java.math.RoundingMode.HALF_UP).longValueExact() }.getOrNull() }
+            val total = hundredths(o["total"])?.takeIf { it > 0 } ?: return null
+            val items = (o["items"] as? JsonArray).orEmpty().mapNotNull { e ->
+                val i = e as? JsonObject ?: return@mapNotNull null
+                val name = str(i["name"]) ?: return@mapNotNull null
+                val sum = hundredths(i["total"]) ?: return@mapNotNull null
+                val qty = thousandths(i["quantity"])?.takeIf { it > 0 } ?: 1000
+                val price = hundredths(i["unitPrice"]) ?: (sum * 1000 / qty)
+                dev.anton.finance.ocr.DraftItem(name.take(200), qty, price, sum)
+            }
+            return ReceiptReading(
+                draft = dev.anton.finance.ocr.ReceiptDraft(
+                    total = total,
+                    currency = str(o["currency"])?.uppercase()?.takeIf { Regex("[A-Z]{3}").matches(it) },
+                    date = str(o["date"])?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+                    shop = str(o["shop"])?.take(120),
+                    items = items,
+                    time = str(o["time"])?.let { runCatching { LocalTime.parse(if (it.length == 5) "$it:00" else it) }.getOrNull() },
+                ),
+                company = str(o["company"])?.take(200),
+                answer = json,
+            )
+        }
+
+        val READ = """
+            You read a photo of a shop receipt (one receipt; several photos are parts of the same long
+            receipt). Mostly Serbian fiscal receipts: Cyrillic or Latin, "Укупан износ" = total,
+            "ПФР време" = date and time, the sales point is the line "<7 digits>-<name>" under the company.
+            The paper may be crumpled or faded: read carefully, use the printed totals to check the items.
+            Give:
+            - shop: the sales point's name without the number code (e.g. "1006627-6775 Kadinjača" -> "Kadinjača"),
+              or the shop's brand if that is all there is; as printed, keep diacritics;
+            - company: the company's name;
+            - date "YYYY-MM-DD" and time "HH:MM" of the purchase;
+            - total: the amount paid, as a decimal string with a dot ("174.99"); currency: ISO code ("RSD");
+            - items: every product line with name as printed (without the tax label like "(Ђ)"), quantity,
+              unitPrice and total as decimal strings.
+            Use null for anything you cannot read; never guess digits.
+            Answer with JSON only: {"shop":..,"company":..,"date":..,"time":..,"total":..,"currency":..,
+            "items":[{"name":..,"quantity":..,"unitPrice":..,"total":..}]}
+        """.trimIndent()
+
         val SYSTEM = """
             You sort products from shop receipts into spending categories. Receipts are mostly from Serbia:
             names may be in Serbian Latin or Cyrillic, abbreviated ("cok." = čokolada, "Tunj." = tunjevina,
@@ -291,6 +393,14 @@ class AiCategorizer(
         """.trimIndent()
     }
 }
+
+/** A receipt read by the AI from its photos; [answer] is the raw JSON, kept like OCR text. */
+data class ReceiptReading(
+    val draft: dev.anton.finance.ocr.ReceiptDraft,
+    val company: String?,
+    val answer: String,
+    val model: String? = null,
+)
 
 /** IOException is also a failure worth showing. */
 fun Throwable.aiMessage(): String = when (this) {

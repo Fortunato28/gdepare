@@ -15,6 +15,8 @@ data class ReceiptDraft(
     val date: LocalDate?,
     val shop: String?,
     val items: List<DraftItem> = emptyList(),
+    /** Time of the purchase, when known (the AI reads it; the text parser doesn't). */
+    val time: java.time.LocalTime? = null,
 )
 
 /**

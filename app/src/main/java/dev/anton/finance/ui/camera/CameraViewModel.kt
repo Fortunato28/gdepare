@@ -172,8 +172,12 @@ class CameraViewModel(
         }
     }
 
-    fun close() = _state.update {
-        it.copy(exit = CameraExit(if (!addPhotosMode && it.photosThisSession > 0) ScanResult.NO_QR else null))
+    fun close() {
+        val s = _state.value
+        if (s.photosThisSession > 0) s.receiptId?.let { repository.readNow(it) }
+        _state.update {
+            it.copy(exit = CameraExit(if (!addPhotosMode && it.photosThisSession > 0) ScanResult.NO_QR else null))
+        }
     }
 
     fun messageShown() = _state.update { it.copy(message = null) }

@@ -3,6 +3,8 @@ package dev.anton.finance.ui
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.flow.map
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.platform.LocalContext
@@ -612,7 +614,13 @@ fun FinanceNavHost(
         composable(
             Routes.RECEIPT,
             arguments = listOf(navArgument("id") { type = NavType.LongType }),
-        ) {
+        ) { entry ->
+            val receiptId = entry.arguments?.getLong("id") ?: 0L
+            val readingFlow = remember(receiptId) {
+                androidx.work.WorkManager.getInstance(navController.context)
+                    .getWorkInfosForUniqueWorkFlow(dev.anton.finance.ocr.OcrWorker.workName(receiptId))
+                    .map { infos -> infos.any { !it.state.isFinished } }
+            }
             val vm: ReceiptViewModel = viewModel(
                 factory = viewModelFactory {
                     initializer { ReceiptViewModel(
@@ -634,8 +642,9 @@ fun FinanceNavHost(
                 onEdit = { navController.navigate(Routes.editExpense(it)) },
                 onOpenRecurring = { navController.navigate(Routes.recurringEdit(it)) },
                 onReadText = {
-                    dev.anton.finance.ocr.OcrWorker.enqueue(androidx.work.WorkManager.getInstance(navController.context), it)
+                    dev.anton.finance.ocr.OcrWorker.enqueue(androidx.work.WorkManager.getInstance(navController.context), it, force = true)
                 },
+                reading = readingFlow.collectAsStateWithLifecycle(false).value,
             )
         }
     }

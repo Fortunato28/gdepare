@@ -73,6 +73,8 @@ fun ReceiptScreen(
     onOpenRecurring: (recurringId: Long) -> Unit,
     onEdit: (receiptId: Long) -> Unit,
     onReadText: (receiptId: Long) -> Unit = {},
+    /** The text of this receipt is being read right now (or is about to be). */
+    reading: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var openPhoto by remember { mutableStateOf<String?>(null) }
@@ -243,8 +245,9 @@ fun ReceiptScreen(
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 androidx.compose.material3.Button(onClick = { onEdit(receipt.id) }) { Text(stringResource(R.string.edit)) }
                                 TextButton(onClick = { viewModel.confirmRecognized() }) { Text(stringResource(R.string.looks_right)) }
-                                TextButton(onClick = { onReadText(receipt.id) }) { Text(stringResource(R.string.read_again)) }
+                                if (!reading) TextButton(onClick = { onReadText(receipt.id) }) { Text(stringResource(R.string.read_again)) }
                             }
+                            if (reading) ReadingNow()
                         }
                     }
                 }
@@ -255,12 +258,16 @@ fun ReceiptScreen(
                         Text(stringResource(R.string.from_photo), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                         val o = ocr
                         if (o == null) {
-                            Text(
-                                stringResource(if (readingRequested) R.string.reading_text else R.string.text_not_read),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            if (!readingRequested) {
+                            if (reading || readingRequested) {
+                                ReadingNow()
+                            } else {
+                                Text(
+                                    stringResource(R.string.text_not_read),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (!reading && !readingRequested) {
                                 OutlinedButton(onClick = { readingRequested = true; onReadText(receipt.id) }) {
                                     Text(stringResource(R.string.read_text))
                                 }
@@ -285,8 +292,9 @@ fun ReceiptScreen(
                                 androidx.compose.material3.Button(onClick = { onEdit(receipt.id) }) {
                                     Text(stringResource(R.string.check_and_save))
                                 }
-                                TextButton(onClick = { onReadText(receipt.id) }) { Text(stringResource(R.string.read_again)) }
+                                if (!reading) TextButton(onClick = { onReadText(receipt.id) }) { Text(stringResource(R.string.read_again)) }
                             }
+                            if (reading) ReadingNow()
                         }
                     }
                 }
@@ -586,4 +594,17 @@ private fun statusText(status: ReceiptStatus): Int = when (status) {
     ReceiptStatus.FAILED -> R.string.status_failed
     ReceiptStatus.MANUAL -> R.string.status_manual
     ReceiptStatus.RECOGNIZED -> R.string.label_recognized
+}
+
+/** Shown while the receipt's text is being read (automatically after the photo, or asked again). */
+@Composable
+private fun ReadingNow() {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            stringResource(R.string.reading_text),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+    }
 }

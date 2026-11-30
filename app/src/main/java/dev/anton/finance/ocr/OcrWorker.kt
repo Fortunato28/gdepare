@@ -19,7 +19,7 @@ class OcrWorker(context: Context, params: WorkerParameters) : CoroutineWorker(co
         if (id <= 0) return Result.failure()
         val repo = (applicationContext as FinanceApp).container.ocrRepository
         return try {
-            when (repo.process(id)) {
+            when (repo.process(id, force = inputData.getBoolean("force", false))) {
                 OcrRepository.Outcome.NEEDS_DOWNLOAD -> if (runAttemptCount < 10) Result.retry() else Result.failure()
                 else -> Result.success()
             }
@@ -31,13 +31,15 @@ class OcrWorker(context: Context, params: WorkerParameters) : CoroutineWorker(co
     }
 
     companion object {
+        fun workName(receiptId: Long) = "ocr-$receiptId"
+
         /** [delaySeconds]: wait a little after the first photo, so further photos of the same receipt are included. */
-        fun enqueue(workManager: WorkManager, receiptId: Long, delaySeconds: Long = 0) {
+        fun enqueue(workManager: WorkManager, receiptId: Long, delaySeconds: Long = 0, force: Boolean = false) {
             workManager.enqueueUniqueWork(
-                "ocr-$receiptId",
+                workName(receiptId),
                 ExistingWorkPolicy.REPLACE,
                 OneTimeWorkRequestBuilder<OcrWorker>()
-                    .setInputData(workDataOf("receiptId" to receiptId))
+                    .setInputData(workDataOf("receiptId" to receiptId, "force" to force))
                     .setInitialDelay(delaySeconds, TimeUnit.SECONDS)
                     // The language models are downloaded on the first use; afterwards no network is needed.
                     .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.NOT_REQUIRED).build())

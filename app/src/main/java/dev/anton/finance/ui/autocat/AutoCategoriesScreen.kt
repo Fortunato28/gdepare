@@ -152,6 +152,20 @@ fun AutoCategoriesScreen(
                         androidx.compose.material3.Switch(checked = sendShops, onCheckedChange = { sendShops = it; settings.sendShopNames = it })
                     }
                 }
+                var readPhotos by remember { mutableStateOf(settings.readPhotos) }
+                Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large) {
+                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.ai_read_photos))
+                            Text(
+                                stringResource(R.string.ai_read_photos_text),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        androidx.compose.material3.Switch(checked = readPhotos, onCheckedChange = { readPhotos = it; settings.readPhotos = it })
+                    }
+                }
             }
             provider?.let { p ->
                 if (p == AiProvider.CUSTOM) {

@@ -362,7 +362,7 @@
     <string name="auto_categories_sub">Sorts products into categories by themselves</string>
     <string name="auto_categories_how">Products without a category get one by themselves (marked ✨ auto): first by your rules, then by the built-in dictionary, then by the shared GdePare catalog, then by barcode in Open Food Facts (free, only the barcode is sent), then — if you switch it on — by AI. Each answer is saved, so the same product is never looked up twice. Correct a category and it becomes your rule.</string>
     <string name="ai_title">AI</string>
-    <string name="ai_privacy">Only product names are sent (no amounts or dates), with the kind of shop when known (“pharmacy”), and your own category choices for products as examples, so the AI sorts the way you do. Shop names only if you allow it below. You use your own account and key with the provider; it costs a fraction of a cent per receipt. The key is stored encrypted on this phone only.</string>
+    <string name="ai_privacy">Only product names are sent (no amounts or dates), with the kind of shop when known (“pharmacy”), and your own category choices for products as examples, so the AI sorts the way you do. Shop names and photos of receipts only if you allow it below. You use your own account and key with the provider; it costs a fraction of a cent per receipt. The key is stored encrypted on this phone only.</string>
     <string name="ai_off">Off</string>
     <string name="ai_key">API key</string>
     <string name="ai_get_key">Get a key on the provider\'s site</string>
@@ -415,7 +415,7 @@
     <string name="about_data_off_t">🔎 Open Food Facts</string>
     <string name="about_data_off">Only a product\'s barcode, to find what the product is.</string>
     <string name="about_data_ai_t">✨ AI (off unless you switch it on)</string>
-    <string name="about_data_ai">Product names, the kind of shop (“pharmacy”) and your own category choices for products as examples; the shop\'s name only if you switch on “Send shop names too”. To the AI provider you chose, with your own key.</string>
+    <string name="about_data_ai">Product names, the kind of shop (“pharmacy”) and your own category choices for products as examples; the shop\'s name only if you switch on “Send shop names too”; photos of receipts without a working QR code only if you switch on “Read receipts without a working QR code”. To the AI provider you chose, with your own key.</string>
     <string name="about_data_ocr_t">📷 Text recognition</string>
     <string name="about_data_ocr">Runs on the phone. The recognition models are downloaded from GitHub once; photos are not sent anywhere.</string>
     <string name="about_data_feedback_t">💬 Feedback</string>
@@ -528,4 +528,6 @@
     <string name="restore_delete_text">The put-aside database and photos (%1$s) are deleted from the phone. This can\'t be undone.</string>
     <string name="ai_send_shops">Send shop names too</string>
     <string name="ai_send_shops_text">Off by default. The AI also gets the shop\'s name (“PIETRA VRACAR”), tells what kind of place an unknown shop is (restaurant, bar, pharmacy…) and sorts its products by that. Each shop is asked about once.</string>
+    <string name="ai_read_photos">Read receipts without a working QR code</string>
+    <string name="ai_read_photos_text">Off by default. When the QR code can\'t be read (crumpled or faded paper), the photos of the receipt are sent to the AI, which reads the shop, date, total and products. Much better than the phone\'s own recognition. The whole photo is sent: anything printed on the receipt goes to the AI provider.</string>
 </resources>

@@ -84,6 +84,7 @@
                 <action android:name="dev.anton.finance.SET_AI" />
                 <action android:name="dev.anton.finance.RECATEGORIZE" />
                 <action android:name="dev.anton.finance.CLASSIFY_SHOPS" />
+                <action android:name="dev.anton.finance.READ_RECEIPT" />
             </intent-filter>
         </receiver>
         <!-- ML Kit queues usage reports for Google (Firelog). GdePare has no analytics: without the

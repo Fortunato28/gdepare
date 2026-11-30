@@ -17,6 +17,8 @@ data class ReceiptDraft(
     val items: List<DraftItem> = emptyList(),
     /** Time of the purchase, when known (the AI reads it; the text parser doesn't). */
     val time: java.time.LocalTime? = null,
+    /** The tax office's receipt number (ПФР број рачуна), when the AI could read it: tells two photos of one receipt apart from two purchases. */
+    val invoiceNumber: String? = null,
 )
 
 /**

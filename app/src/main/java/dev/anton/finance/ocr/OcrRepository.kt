@@ -4,6 +4,7 @@ import dev.anton.finance.data.PhotoStore
 import dev.anton.finance.data.db.OcrDao
 import dev.anton.finance.data.db.OcrResultEntity
 import dev.anton.finance.data.db.ReceiptStatus
+import dev.anton.finance.data.db.SameReceiptCandidate
 import dev.anton.finance.util.Time
 import java.time.LocalTime
 import kotlinx.coroutines.Dispatchers
@@ -28,50 +29,112 @@ class OcrRepository(
 
     enum class Outcome { DONE, NEEDS_DOWNLOAD, SKIPPED }
 
-    /** Reads all photos of a no-QR receipt and stores the text and the draft values. */
+    /**
+     * Reads all photos of a no-QR receipt and stores the text and the draft values. The phone's own
+     * recognition first; the AI (if the user allowed it) only when that reading is poor. If the
+     * receipt turns out to be one already saved (the same receipt photographed again), its photos join
+     * that one and this one goes to the trash.
+     */
     suspend fun process(receiptId: Long, force: Boolean = false): Outcome = withContext(Dispatchers.Default) {
         val status = dao.status(receiptId)
         if (status != ReceiptStatus.NO_QR && status != ReceiptStatus.RECOGNIZED) return@withContext Outcome.SKIPPED
         val files = dao.photos(receiptId).map { photos.file(it) }
-        readWithAi(files, force)?.let { ai ->
-            val d = ai.draft
-            dao.insert(
-                OcrResultEntity(
-                    receiptId = receiptId,
-                    text = ai.answer,
-                    engine = "ai " + (ai.model ?: "?"),
-                    languages = "",
-                    total = d.total,
-                    currency = d.currency,
-                    date = d.date?.let { Time.toEpochMillis(it, d.time ?: LocalTime.NOON) },
-                    shop = d.shop,
-                    createdAt = clock(),
-                ),
-            )
-            apply(receiptId, d)
-            return@withContext Outcome.DONE
-        }
         if (!engine.modelsReady() && !withContext(Dispatchers.IO) { engine.ensureModels() }) {
             return@withContext Outcome.NEEDS_DOWNLOAD
         }
         val texts = files.flatMap { engine.recognize(it) }
-        if (texts.isEmpty()) return@withContext Outcome.SKIPPED
-        val draft = ReceiptTextParser.parse(texts, Time.today())
-        dao.insert(
-            OcrResultEntity(
-                receiptId = receiptId,
-                text = texts.joinToString("\n\n----\n\n"),
-                engine = OcrEngine.ENGINE,
-                languages = OcrEngine.LANGUAGES.joinToString("+"),
-                total = draft.total,
-                currency = draft.currency,
-                date = draft.date?.let { Time.toEpochMillis(it, LocalTime.NOON) },
-                shop = draft.shop,
-                createdAt = clock(),
-            ),
-        )
+        var draft = if (texts.isEmpty()) null else ReceiptTextParser.parse(texts, Time.today())
+        if (draft != null) {
+            dao.insert(
+                OcrResultEntity(
+                    receiptId = receiptId,
+                    text = texts.joinToString("\n\n----\n\n"),
+                    engine = OcrEngine.ENGINE,
+                    languages = OcrEngine.LANGUAGES.joinToString("+"),
+                    total = draft.total,
+                    currency = draft.currency,
+                    date = draft.date?.let { Time.toEpochMillis(it, LocalTime.NOON) },
+                    shop = draft.shop,
+                    createdAt = clock(),
+                ),
+            )
+        }
+        var invoice: String? = null
+        if (draft == null || !goodEnough(draft)) {
+            readWithAi(files, force)?.let { ai ->
+                val d = ai.draft
+                dao.insert(
+                    OcrResultEntity(
+                        receiptId = receiptId,
+                        text = ai.answer,
+                        engine = AI_ENGINE_PREFIX + (ai.model ?: "?"),
+                        languages = "",
+                        total = d.total,
+                        currency = d.currency,
+                        date = d.date?.let { Time.toEpochMillis(it, d.time ?: LocalTime.NOON) },
+                        shop = d.shop,
+                        createdAt = clock(),
+                    ),
+                )
+                draft = d
+                invoice = d.invoiceNumber
+            }
+        }
+        val d = draft ?: return@withContext Outcome.SKIPPED
         // No question asked: the receipt is filled in right away and marked "read from photo" to check later.
-        if (draft.total != null) apply(receiptId, draft)
+        if (d.total == null) return@withContext Outcome.DONE
+        val target = sameReceipt(receiptId, d, invoice)
+        if (target != null) {
+            dao.mergeInto(receiptId, target, clock())
+            apply(target, d)
+        } else {
+            apply(receiptId, d)
+        }
         Outcome.DONE
+    }
+
+    /**
+     * An expense already saved for the same receipt: same amount and day, and the same receipt number,
+     * or the same time, or (for receipts read from photos) the same shop.
+     */
+    private suspend fun sameReceipt(receiptId: Long, d: ReceiptDraft, invoice: String?): Long? {
+        val total = d.total ?: return null
+        val date = d.date ?: return null
+        val from = Time.toEpochMillis(date, LocalTime.MIDNIGHT)
+        val to = Time.toEpochMillis(date.plusDays(1), LocalTime.MIDNIGHT)
+        val candidates = dao.sameAmountSameDay(receiptId, total, d.currency ?: "RSD", from, to)
+        return candidates.firstOrNull { c -> isSame(c, d, invoice, otherInvoice(c)) }?.id
+    }
+
+    private suspend fun otherInvoice(c: SameReceiptCandidate): String? =
+        c.pfrNumber ?: dao.latest(c.id)?.takeIf { it.engine.startsWith(AI_ENGINE_PREFIX) }
+            ?.let { dev.anton.finance.autocat.AiCategorizer.parseReading(it.text)?.draft?.invoiceNumber }
+
+    companion object {
+        const val AI_ENGINE_PREFIX = "ai "
+
+        /** The phone's own reading is trusted when it found the products and they add up to the total. */
+        fun goodEnough(d: ReceiptDraft): Boolean {
+            val total = d.total ?: return false
+            return d.date != null && d.items.isNotEmpty() && kotlin.math.abs(d.items.sumOf { it.total } - total) <= total / 100
+        }
+
+        private fun norm(s: String?) = s?.lowercase()?.filter { it.isLetterOrDigit() }?.takeIf { it.length >= 3 }
+
+        fun isSame(c: SameReceiptCandidate, d: ReceiptDraft, invoice: String?, otherInvoice: String?): Boolean {
+            val a = norm(invoice)
+            val b = norm(otherInvoice)
+            if (a != null && b != null) return a == b
+            val time = d.time
+            val otherTime = c.issuedAt?.let { java.time.Instant.ofEpochMilli(it).atZone(Time.ZONE).toLocalTime() }
+                ?.takeIf { it != LocalTime.NOON }
+            if (time != null && otherTime != null) {
+                return kotlin.math.abs(java.time.Duration.between(time, otherTime).toMinutes()) <= 2
+            }
+            // A tax-office receipt needs a number or a time to match; one read from a photo, the same shop.
+            if (c.status == ReceiptStatus.FETCHED) return false
+            val shop = norm(d.shop)
+            return shop != null && shop == norm(c.note)
+        }
     }
 }

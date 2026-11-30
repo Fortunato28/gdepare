@@ -346,6 +346,7 @@ class AiCategorizer(
                     shop = str(o["shop"])?.take(120),
                     items = items,
                     time = str(o["time"])?.let { runCatching { LocalTime.parse(if (it.length == 5) "$it:00" else it) }.getOrNull() },
+                    invoiceNumber = str(o["invoice"])?.take(80),
                 ),
                 company = str(o["company"])?.take(200),
                 answer = json,
@@ -362,12 +363,13 @@ class AiCategorizer(
               or the shop's brand if that is all there is; as printed, keep diacritics;
             - company: the company's name;
             - date "YYYY-MM-DD" and time "HH:MM" of the purchase;
+            - invoice: the receipt number ("ПФР број рачуна", e.g. "WKBMSWKC-WKBMSWKC-138277"), only if fully readable;
             - total: the amount paid, as a decimal string with a dot ("174.99"); currency: ISO code ("RSD");
             - items: every product line with name as printed (without the tax label like "(Ђ)"), quantity,
               unitPrice and total as decimal strings.
             Use null for anything you cannot read; never guess digits.
-            Answer with JSON only: {"shop":..,"company":..,"date":..,"time":..,"total":..,"currency":..,
-            "items":[{"name":..,"quantity":..,"unitPrice":..,"total":..}]}
+            Answer with JSON only: {"shop":..,"company":..,"date":..,"time":..,"invoice":..,"total":..,
+            "currency":..,"items":[{"name":..,"quantity":..,"unitPrice":..,"total":..}]}
         """.trimIndent()
 
         val SYSTEM = """

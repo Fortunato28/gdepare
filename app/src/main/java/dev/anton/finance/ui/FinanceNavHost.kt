@@ -99,6 +99,7 @@ private object Routes {
     const val RECURRING_EDIT = "recurring/edit?id={id}&fromReceipt={fromReceipt}"
     const val NOTIFICATIONS = "notifications"
     const val INBOX = "inbox"
+    const val INBOX_HISTORY = "inbox-history"
     const val STORAGE = "storage"
     const val HISTORY = "history?month={month}"
 
@@ -431,6 +432,23 @@ fun FinanceNavHost(
                 onOpenUncategorized = { navController.navigate(Routes.UNCATEGORIZED) },
                 onOpenAllPayments = { navController.navigate(Routes.PAYMENTS) },
                 newsUnread = newsUnread,
+                onOpenNews = { navController.navigate(Routes.NEWS) },
+                onOpenHistory = { navController.navigate(Routes.INBOX_HISTORY) },
+            )
+        }
+        composable(Routes.INBOX_HISTORY) {
+            val vm: dev.anton.finance.ui.inbox.InboxHistoryViewModel = viewModel(
+                factory = viewModelFactory {
+                    initializer {
+                        dev.anton.finance.ui.inbox.InboxHistoryViewModel(container.walletRepository, container.receiptRepository, container.developerNews)
+                    }
+                },
+            )
+            dev.anton.finance.ui.inbox.InboxHistoryScreen(
+                viewModel = vm,
+                onBack = { navController.popBackStack() },
+                onOpenReceipt = { navController.navigate(Routes.receipt(it)) },
+                onOpenPayments = { navController.navigate(Routes.PAYMENTS) },
                 onOpenNews = { navController.navigate(Routes.NEWS) },
             )
         }

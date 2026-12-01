@@ -582,4 +582,17 @@
     <string name="payment_sources_sub">Google Wallet, письма Booking.com, AnyGo</string>
     <string name="sources_close">Закрывать уведомление, когда трата добавлена</string>
     <string name="sources_close_text">Для AnyGo и писем Booking.com: уведомление исчезает, когда GdePare сохранил трату (письмо остаётся в почте). У Google Wallet свои настройки.</string>
+    <string name="inbox_history">История</string>
+    <string name="history_payments">Оплаты</string>
+    <string name="history_added">Добавлено</string>
+    <string name="history_news">Новости</string>
+    <string name="history_empty">Пока ничего нет.</string>
+    <string name="history_linked">оплата картой, чек найден</string>
+    <string name="history_no_receipt">оплата картой, добавлена без чека</string>
+    <string name="history_ignored">оплата картой, чек не нужен</string>
+    <string name="history_added_email">добавлено из письма</string>
+    <string name="history_added_app">добавлено из приложения</string>
+    <string name="history_added_recurring">добавлено как регулярная</string>
+    <string name="history_news_item">сообщение от разработчика</string>
+    <string name="history_news_new">новое сообщение от разработчика</string>
 </resources>

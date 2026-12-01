@@ -550,4 +550,17 @@
     <string name="payment_sources_sub">Google Wallet, Booking.com emails, AnyGo</string>
     <string name="sources_close">Close the notification once the expense is added</string>
     <string name="sources_close_text">For AnyGo and Booking.com emails: their notification goes away when GdePare has saved the expense (the email stays in your mailbox). Google Wallet has its own settings.</string>
+    <string name="inbox_history">History</string>
+    <string name="history_payments">Payments</string>
+    <string name="history_added">Added</string>
+    <string name="history_news">News</string>
+    <string name="history_empty">Nothing here yet.</string>
+    <string name="history_linked">card payment, receipt found</string>
+    <string name="history_no_receipt">card payment, added without receipt</string>
+    <string name="history_ignored">card payment, no receipt needed</string>
+    <string name="history_added_email">added from email</string>
+    <string name="history_added_app">added from app</string>
+    <string name="history_added_recurring">added as recurring</string>
+    <string name="history_news_item">message from the developer</string>
+    <string name="history_news_new">new message from the developer</string>
 </resources>

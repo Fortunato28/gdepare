@@ -91,11 +91,14 @@ fun InboxScreen(
     onOpenAllPayments: () -> Unit,
     newsUnread: Int = 0,
     onOpenNews: () -> Unit = {},
+    onOpenHistory: () -> Unit = {},
 ) {
     val s by viewModel.state.collectAsStateWithLifecycle()
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.inbox)) }, actions = {
         // Developer messages archive: read ones leave the Inbox list but are always here.
         IconButton(onClick = onOpenNews) { Text("📣", style = MaterialTheme.typography.titleLarge) }
+        // Everything handled before: card payments, expenses added by themselves, all developer messages.
+        IconButton(onClick = onOpenHistory) { Text("🕘", style = MaterialTheme.typography.titleLarge) }
         dev.anton.finance.ui.PrivacyButton(); dev.anton.finance.ui.SettingsButton()
     }) }) { padding ->
         if (s.loaded && s.count == 0 && newsUnread == 0) {
@@ -103,7 +106,7 @@ fun InboxScreen(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("✅", style = MaterialTheme.typography.displaySmall)
                     Text(stringResource(R.string.inbox_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextButton(onClick = onOpenAllPayments) { Text(stringResource(R.string.all_card_payments)) }
+                    TextButton(onClick = onOpenHistory) { Text(stringResource(R.string.inbox_history)) }
                 }
             }
             return@Scaffold

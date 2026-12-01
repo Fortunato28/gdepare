@@ -565,4 +565,17 @@
     <string name="payment_sources_sub">Google Wallet, Booking.com мејлови, AnyGo</string>
     <string name="sources_close">Затвори обавештење кад је трошак додат</string>
     <string name="sources_close_text">За AnyGo и Booking.com мејлове: обавештење нестаје кад GdePare сачува трошак (мејл остаје у сандучету). Google Wallet има своја подешавања.</string>
+    <string name="inbox_history">Историја</string>
+    <string name="history_payments">Плаћања</string>
+    <string name="history_added">Додато</string>
+    <string name="history_news">Вести</string>
+    <string name="history_empty">Још ништа.</string>
+    <string name="history_linked">плаћање картицом, рачун пронађен</string>
+    <string name="history_no_receipt">плаћање картицом, додато без рачуна</string>
+    <string name="history_ignored">плаћање картицом, рачун није потребан</string>
+    <string name="history_added_email">додато из мејла</string>
+    <string name="history_added_app">додато из апликације</string>
+    <string name="history_added_recurring">додато као редовно</string>
+    <string name="history_news_item">порука од програмера</string>
+    <string name="history_news_new">нова порука од програмера</string>
 </resources>

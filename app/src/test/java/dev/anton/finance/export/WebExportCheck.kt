@@ -50,7 +50,7 @@ class AndroidExportFixture {
         val w = room.openHelper.writableDatabase
         w.execSQL("INSERT INTO merchants (id, pib, name) VALUES (1, '100000001', 'PRIMER DOO BEOGRAD')")
         w.execSQL("INSERT INTO stores (id, merchantId, name, address) VALUES (1, 1, '1234567-272 Maxi', 'Bulevar 1')")
-        val at = java.time.ZonedDateTime.now(java.time.ZoneId.of("Europe/Belgrade")).withHour(10).toInstant().toEpochMilli()
+        val at = java.time.ZonedDateTime.of(2026, 11, 30, 10, 0, 0, 0, java.time.ZoneId.of("Europe/Belgrade")).toInstant().toEpochMilli() // the web test pins its clock to this month
         w.execSQL("INSERT INTO receipts (id, source, type, status, pfrNumber, issuedAt, totalAmount, currency, storeId, createdAt, accountId) VALUES (1, 'CAMERA', 'SALE', 'FETCHED', 'TEST1234-TEST1234-1', $at, 30788, 'RSD', 1, $at, 1)")
         val dairy = w.query("SELECT id FROM categories WHERE stableKey = 'groceries.dairy_eggs'").use { it.moveToFirst(); it.getLong(0) }
         w.execSQL("INSERT INTO items (receiptId, position, name, normalizedName, quantity, unitPrice, totalAmount, categoryId, categorySource) VALUES (1, 0, 'Mleko 2.8% 1L', 'mleko 2.8% 1l', 2000, 15394, 30788, $dairy, 'AUTO')")

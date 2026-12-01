@@ -121,7 +121,6 @@
     <string name="rates_missing">Some amounts can\'t be converted yet: exchange rates not downloaded</string>
     <string name="card_payments">Card payments</string>
     <string name="wallet_access_title">Catch Google Wallet payments</string>
-    <string name="wallet_access_text">If you forget to scan a receipt, GdePare still sees the card payment from the Google Wallet notification and reminds you. Allow notification access for GdePare.</string>
     <string name="wallet_access_button">Allow notification access</string>
     <string name="wallet_remind">Remind me to scan the receipt</string>
     <string name="wallet_empty">No card payments caught yet.</string>
@@ -249,7 +248,6 @@
     <string name="tab_recurring">Recurring</string>
     <string name="more">More</string>
     <string name="google_wallet">Google Wallet</string>
-    <string name="google_wallet_sub">Catch card payments and Booking.com payment emails</string>
     <plurals name="inbox_payments">
         <item quantity="one">%1$d card payment without a receipt</item>
         <item quantity="other">%1$d card payments without a receipt</item>
@@ -535,6 +533,15 @@
     <string name="notify_email_added">Expense added from a Booking.com email</string>
     <string name="label_email">✉️ from email</string>
     <string name="booking_confirmation">Booking.com confirmation</string>
-    <string name="booking_read">Add Booking.com payments from email</string>
-    <string name="booking_read_text">When your mail app (Gmail and others) shows a Booking.com “Payment successful” email, GdePare adds the expense by itself. Other emails are ignored and not stored; the booking PIN is never kept.</string>
+    <string name="payment_sources">Payments from other apps</string>
+    <string name="payment_sources_sub">Google Wallet, Booking.com emails</string>
+    <string name="sources_intro">GdePare can read notifications of these apps, on this phone, to catch your payments. Turn off what you don\'t want. Nothing is sent anywhere.</string>
+    <string name="sources_access_text">To read other apps\' notifications GdePare needs notification access. Allow it for GdePare in Android settings.</string>
+    <string name="source_wallet">Google Wallet</string>
+    <string name="source_wallet_text">Card payments: reminds you to scan the receipt, or adds the expense without one.</string>
+    <string name="source_booking">Booking.com emails</string>
+    <string name="source_booking_text">“Payment successful” emails in Gmail and other mail apps become expenses. Other emails are ignored and not stored; the booking PIN is never kept.</string>
+    <string name="sources_more_settings">More settings</string>
+    <string name="sources_more">A bank, wallet, booking or delivery app GdePare should read too? Send a screenshot of its payment notification (hide the amounts with 👁 if you like).</string>
+    <string name="sources_suggest">Suggest an app</string>
 </resources>

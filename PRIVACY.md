@@ -23,7 +23,7 @@ The network is used only for the following, and only for the job described.
 
 **Google Wallet notifications** are read on the phone, only if you grant notification access, to match card payments with receipts. Their text is stored in the local database.
 
-**Booking.com payment emails**: with the same notification access, notifications of mail apps (Gmail, Samsung Email, Outlook, Proton Mail) and of the Booking.com app are looked at on the phone. Only a Booking.com "Payment successful" email is used: it becomes an expense, and its text is stored in the local database without the booking PIN. Every other email is ignored and not stored. Nothing is sent anywhere. It can be switched off in Settings → Google Wallet.
+**Booking.com payment emails**: with the same notification access, notifications of mail apps (Gmail, Samsung Email, Outlook, Proton Mail) and of the Booking.com app are looked at on the phone. Only a Booking.com "Payment successful" email is used: it becomes an expense, and its text is stored in the local database without the booking PIN. Every other email is ignored and not stored. Nothing is sent anywhere. It can be switched off in Settings → Payments from other apps.
 
 **Your AI key** is encrypted with the Android Keystore and never leaves the phone except in requests to the provider you chose.
 

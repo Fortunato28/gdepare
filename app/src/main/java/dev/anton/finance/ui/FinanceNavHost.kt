@@ -104,6 +104,7 @@ private object Routes {
 
     fun history(month: String? = null) = "history?month=${month.orEmpty()}"
     const val WALLET_SETTINGS = "wallet-settings"
+    const val PAYMENT_SOURCES = "payment-sources"
     const val AUTO_CATEGORIES = "auto-categories"
     const val FEEDBACK = "feedback"
     const val NEWS = "news"
@@ -304,7 +305,7 @@ fun FinanceNavHost(
                 onOpenCategories = { navController.navigate(Routes.CATEGORIES) },
                 onOpenRules = { navController.navigate(Routes.RULES) },
                 onOpenAbout = { navController.navigate(Routes.ABOUT) },
-                onOpenWallet = { navController.navigate(Routes.WALLET_SETTINGS) },
+                onOpenWallet = { navController.navigate(Routes.PAYMENT_SOURCES) },
                 onOpenAutoCategories = { navController.navigate(Routes.AUTO_CATEGORIES) },
                 onOpenFeedback = { navController.navigate(Routes.FEEDBACK) },
                 onOpenNews = { navController.navigate(Routes.NEWS) },
@@ -347,6 +348,19 @@ fun FinanceNavHost(
                 runNow = { container.autoCategorizer.run(forceAi = true) },
                 catalog = container.sharedCatalog,
                 onBack = { navController.popBackStack() },
+            )
+        }
+        composable(Routes.PAYMENT_SOURCES) {
+            dev.anton.finance.wallet.PaymentSourcesScreen(
+                settings = container.appSettings,
+                onBack = { navController.popBackStack() },
+                onOpenDetails = { source ->
+                    when (source) {
+                        dev.anton.finance.wallet.PaymentSource.GOOGLE_WALLET -> navController.navigate(Routes.WALLET_SETTINGS)
+                        else -> Unit
+                    }
+                },
+                onFeedback = { navController.navigate(Routes.FEEDBACK) },
             )
         }
         composable(Routes.WALLET_SETTINGS) {

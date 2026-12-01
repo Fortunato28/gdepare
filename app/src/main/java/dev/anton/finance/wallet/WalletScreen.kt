@@ -1,13 +1,10 @@
 package dev.anton.finance.wallet
 
 import android.Manifest
-import android.content.ComponentName
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,9 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -94,7 +89,6 @@ fun WalletScreen(
     var closeMatched by remember { mutableStateOf(viewModel.settings.closeWalletWhenMatched) }
     var closeAlways by remember { mutableStateOf(viewModel.settings.closeWalletAlways) }
     var remind by remember { mutableStateOf(viewModel.settings.remindUnmatched) }
-    var booking by remember { mutableStateOf(viewModel.settings.readBookingEmails) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         hasAccess = context.packageName in NotificationManagerCompat.getEnabledListenerPackages(context)
@@ -121,24 +115,7 @@ fun WalletScreen(
     ) { padding ->
         LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(bottom = 32.dp)) {
             item {
-                if (!hasAccess) {
-                    Card(
-                        Modifier.fillMaxWidth().padding(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                    ) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(stringResource(R.string.wallet_access_title), style = MaterialTheme.typography.titleMedium)
-                            Text(stringResource(R.string.wallet_access_text), style = MaterialTheme.typography.bodyMedium)
-                            Button(onClick = {
-                                val component = ComponentName(context, WalletListenerService::class.java)
-                                val detail = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
-                                    .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, component.flattenToString())
-                                runCatching { context.startActivity(detail) }
-                                    .onFailure { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
-                            }) { Text(stringResource(R.string.wallet_access_button)) }
-                        }
-                    }
-                }
+                if (!hasAccess) NotificationAccessCard(Modifier.padding(16.dp))
                 SwitchRow(stringResource(R.string.wallet_close_matched), closeMatched || closeAlways, enabled = !closeAlways) {
                     closeMatched = it
                     viewModel.settings.closeWalletWhenMatched = it
@@ -152,16 +129,6 @@ fun WalletScreen(
                     remind = it
                     viewModel.settings.remindUnmatched = it
                 }
-                SwitchRow(stringResource(R.string.booking_read), booking) {
-                    booking = it
-                    viewModel.settings.readBookingEmails = it
-                }
-                Text(
-                    stringResource(R.string.booking_read_text),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
                 HorizontalDivider(Modifier.padding(top = 8.dp))
             }
             val list = if (settingsOnly) emptyList() else payments.orEmpty()

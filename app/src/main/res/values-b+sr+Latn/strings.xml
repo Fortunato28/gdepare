@@ -124,7 +124,6 @@
     <string name="rates_missing">Neki iznosi još ne mogu da se preračunaju: kursevi nisu preuzeti</string>
     <string name="card_payments">Plaćanja karticom</string>
     <string name="wallet_access_title">Hvataj plaćanja iz Google Wallet-a</string>
-    <string name="wallet_access_text">Ako zaboravite da skenirate račun, GdePare ipak vidi plaćanje karticom iz obaveštenja Google Wallet-a i podseti vas. Dozvolite GdePare-u pristup obaveštenjima.</string>
     <string name="wallet_access_button">Dozvoli pristup obaveštenjima</string>
     <string name="wallet_remind">Podseti me da skeniram račun</string>
     <string name="wallet_empty">Još nije uhvaćeno nijedno plaćanje karticom.</string>
@@ -257,7 +256,6 @@
     <string name="tab_recurring">Redovni</string>
     <string name="more">Još</string>
     <string name="google_wallet">Google Wallet</string>
-    <string name="google_wallet_sub">Hvataj plaćanja karticom i Booking.com mejlove o plaćanju</string>
     <plurals name="inbox_payments">
         <item quantity="one">%1$d plaćanje karticom bez računa</item>
         <item quantity="few">%1$d plaćanja karticom bez računa</item>
@@ -550,6 +548,15 @@
     <string name="notify_email_added">Trošak dodat iz Booking.com mejla</string>
     <string name="label_email">✉️ iz mejla</string>
     <string name="booking_confirmation">Booking.com potvrda</string>
-    <string name="booking_read">Dodaj Booking.com plaćanja iz mejla</string>
-    <string name="booking_read_text">Kada aplikacija za poštu (Gmail i druge) prikaže Booking.com mejl „Payment successful“, GdePare sam dodaje trošak. Ostali mejlovi se ne čitaju i ne čuvaju; PIN rezervacije se nikad ne čuva.</string>
+    <string name="payment_sources">Plaćanja iz drugih aplikacija</string>
+    <string name="payment_sources_sub">Google Wallet, Booking.com mejlovi</string>
+    <string name="sources_intro">GdePare može da čita obaveštenja ovih aplikacija — ovde, na telefonu — da uhvati vaša plaćanja. Isključite šta vam ne treba. Ništa se nikud ne šalje.</string>
+    <string name="sources_access_text">Da bi čitao obaveštenja drugih aplikacija, GdePare-u treba pristup obaveštenjima. Dozvolite ga za GdePare u podešavanjima Android-a.</string>
+    <string name="source_wallet">Google Wallet</string>
+    <string name="source_wallet_text">Plaćanja karticom: podsetiće vas da skenirate račun ili će dodati trošak bez računa.</string>
+    <string name="source_booking">Booking.com mejlovi</string>
+    <string name="source_booking_text">Mejlovi „Payment successful“ u Gmail-u i drugim aplikacijama za poštu postaju troškovi. Ostali mejlovi se ne čitaju i ne čuvaju; PIN rezervacije se nikad ne čuva.</string>
+    <string name="sources_more_settings">Još podešavanja</string>
+    <string name="sources_more">Banka, novčanik, rezervacije ili dostava koju GdePare treba da čita? Pošaljite snimak ekrana obaveštenja o plaćanju (iznose možete sakriti sa 👁).</string>
+    <string name="sources_suggest">Predloži aplikaciju</string>
 </resources>

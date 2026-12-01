@@ -90,6 +90,11 @@ class AppSettings(context: Context) {
         get() = prefs.getInt(KEY_FEEDBACK_COUNT, 0)
         set(v) = prefs.edit().putInt(KEY_FEEDBACK_COUNT, v).apply()
 
+    /** Google Wallet payment notifications are caught (Settings → Payments from other apps). */
+    var readWallet: Boolean
+        get() = prefs.getBoolean(KEY_READ_WALLET, true)
+        set(v) = prefs.edit().putBoolean(KEY_READ_WALLET, v).apply()
+
     /** Booking.com payment emails (in mail app notifications) become expenses by themselves. */
     var readBookingEmails: Boolean
         get() = prefs.getBoolean(KEY_READ_BOOKING, true)
@@ -101,6 +106,7 @@ class AppSettings(context: Context) {
         set(v) = prefs.edit().putBoolean(KEY_NOTIFY_EMAIL, v).apply()
 
     private companion object {
+        const val KEY_READ_WALLET = "read_wallet"
         const val KEY_READ_BOOKING = "read_booking_emails"
         const val KEY_NOTIFY_EMAIL = "notify_email_added"
         const val KEY_FEEDBACK_MONTH = "feedback_month"

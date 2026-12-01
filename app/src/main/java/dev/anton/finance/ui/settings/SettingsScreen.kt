@@ -114,7 +114,7 @@ fun SettingsScreen(
                 }
                 Group {
                     MenuRow("💱", 0xFF42A5F5, stringResource(R.string.currencies), stringResource(R.string.currencies_sub), onOpenCurrencies)
-                    MenuRow("💳", 0xFF7E57C2, stringResource(R.string.google_wallet), stringResource(R.string.google_wallet_sub), onOpenWallet)
+                    MenuRow("📲", 0xFF7E57C2, stringResource(R.string.payment_sources), stringResource(R.string.payment_sources_sub), onOpenWallet)
                     MenuRow("🔔", 0xFFFFA726, stringResource(R.string.notifications), stringResource(R.string.notifications_sub), onOpenNotifications)
                     MenuRow("💾", 0xFF8D6E63, stringResource(R.string.storage), stringResource(R.string.storage_sub), onOpenStorage)
                     MenuRow("📦", 0xFF5C6BC0, stringResource(R.string.export), stringResource(R.string.export_sub), onOpenExport)

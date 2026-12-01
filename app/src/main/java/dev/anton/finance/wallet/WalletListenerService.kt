@@ -25,6 +25,7 @@ class WalletListenerService : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName in BookingEmailParser.PACKAGES) return onEmail(sbn)
         if (!WalletRepository.isWallet(sbn)) return
+        if (!(application as FinanceApp).container.appSettings.readWallet) return
         val n = sbn.notification
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         val extras = n.extras

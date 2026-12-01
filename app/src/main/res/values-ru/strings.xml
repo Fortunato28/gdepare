@@ -129,7 +129,6 @@
     <string name="rates_missing">Часть сумм пока не пересчитать: курсы не загружены</string>
     <string name="card_payments">Оплаты картой</string>
     <string name="wallet_access_title">Ловить оплаты Google Wallet</string>
-    <string name="wallet_access_text">Если вы забыли отсканировать чек, GdePare всё равно увидит оплату картой по уведомлению Google Wallet и напомнит. Разрешите GdePare доступ к уведомлениям.</string>
     <string name="wallet_access_button">Разрешить доступ к уведомлениям</string>
     <string name="wallet_remind">Напоминать отсканировать чек</string>
     <string name="wallet_empty">Оплат картой пока не было.</string>
@@ -267,7 +266,6 @@
     <string name="tab_recurring">Регулярные</string>
     <string name="more">Ещё</string>
     <string name="google_wallet">Google Wallet</string>
-    <string name="google_wallet_sub">Ловить оплаты картой и письма об оплате Booking.com</string>
     <plurals name="inbox_payments">
         <item quantity="one">%1$d оплата картой без чека</item>
         <item quantity="few">%1$d оплаты картой без чека</item>
@@ -567,6 +565,15 @@
     <string name="notify_email_added">Трата добавлена из письма Booking.com</string>
     <string name="label_email">✉️ из письма</string>
     <string name="booking_confirmation">Подтверждение Booking.com</string>
-    <string name="booking_read">Добавлять оплаты Booking.com из почты</string>
-    <string name="booking_read_text">Когда почтовое приложение (Gmail и другие) показывает письмо Booking.com «Payment successful», GdePare сам добавляет трату. Другие письма не читаются и не сохраняются; PIN бронирования не сохраняется никогда.</string>
+    <string name="payment_sources">Оплаты из других приложений</string>
+    <string name="payment_sources_sub">Google Wallet, письма Booking.com</string>
+    <string name="sources_intro">GdePare может читать уведомления этих приложений — здесь, на телефоне, — чтобы ловить ваши оплаты. Выключите то, что не нужно. Ничего никуда не отправляется.</string>
+    <string name="sources_access_text">Чтобы читать уведомления других приложений, GdePare нужен доступ к уведомлениям. Разрешите его для GdePare в настройках Android.</string>
+    <string name="source_wallet">Google Wallet</string>
+    <string name="source_wallet_text">Оплаты картой: напомнит отсканировать чек или добавит трату без чека.</string>
+    <string name="source_booking">Письма Booking.com</string>
+    <string name="source_booking_text">Письма «Payment successful» в Gmail и других почтовых приложениях становятся тратами. Другие письма не читаются и не сохраняются; PIN бронирования не сохраняется никогда.</string>
+    <string name="sources_more_settings">Другие настройки</string>
+    <string name="sources_more">Банк, кошелёк, бронирование или доставка, которые GdePare тоже стоит читать? Пришлите скриншот уведомления об оплате (суммы можно скрыть 👁).</string>
+    <string name="sources_suggest">Предложить приложение</string>
 </resources>

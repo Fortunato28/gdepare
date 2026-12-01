@@ -580,4 +580,6 @@
     <string name="source_anygo">AnyGo</string>
     <string name="source_anygo_text">Каршеринг: завершённая аренда («Rent is over. Total: …») становится тратой в «Аренда авто».</string>
     <string name="payment_sources_sub">Google Wallet, письма Booking.com, AnyGo</string>
+    <string name="sources_close">Закрывать уведомление, когда трата добавлена</string>
+    <string name="sources_close_text">Для AnyGo и писем Booking.com: уведомление исчезает, когда GdePare сохранил трату (письмо остаётся в почте). У Google Wallet свои настройки.</string>
 </resources>

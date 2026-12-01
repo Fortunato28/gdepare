@@ -100,6 +100,11 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(KEY_READ_BOOKING, true)
         set(v) = prefs.edit().putBoolean(KEY_READ_BOOKING, v).apply()
 
+    /** Close another app's payment notification (AnyGo, a Booking.com email) once its expense is added. */
+    var closeAppNotifications: Boolean
+        get() = prefs.getBoolean(KEY_CLOSE_APP, true)
+        set(v) = prefs.edit().putBoolean(KEY_CLOSE_APP, v).apply()
+
     /** AnyGo car sharing: a finished rental becomes an expense. */
     var readAnyGo: Boolean
         get() = prefs.getBoolean(KEY_READ_ANYGO, true)
@@ -112,6 +117,7 @@ class AppSettings(context: Context) {
 
     private companion object {
         const val KEY_READ_WALLET = "read_wallet"
+        const val KEY_CLOSE_APP = "close_app_notifications"
         const val KEY_READ_ANYGO = "read_anygo"
         const val KEY_READ_BOOKING = "read_booking_emails"
         const val KEY_NOTIFY_EMAIL = "notify_email_added"

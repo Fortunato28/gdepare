@@ -126,7 +126,8 @@ class DeveloperNews(
         )
         val first = fresh.first()
         val n = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(0xFF006B58.toInt()) // app green: tints the peach in the notification header
             .setContentTitle(if (fresh.size == 1) first.title else context.getString(R.string.news_count, fresh.size))
             .setContentText(if (fresh.size == 1) first.text else fresh.joinToString(" · ") { it.title })
             .setStyle(NotificationCompat.BigTextStyle().bigText(if (fresh.size == 1) first.text else fresh.joinToString("\n") { it.title }))

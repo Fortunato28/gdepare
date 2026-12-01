@@ -111,6 +111,7 @@ fun PaymentSourcesScreen(
     val context = LocalContext.current
     var hasAccess by remember { mutableStateOf(hasNotificationAccess(context)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hasAccess = hasNotificationAccess(context) }
+    var closeApp by remember { mutableStateOf(settings.closeAppNotifications) }
     val on = remember { mutableStateMapOf<PaymentSource, Boolean>().apply { PaymentSource.entries.forEach { put(it, it.isOn(settings)) } } }
 
     Scaffold(
@@ -147,6 +148,23 @@ fun PaymentSourcesScreen(
                             onOpen = if (source.hasDetails) ({ onOpenDetails(source) }) else null,
                         )
                     }
+                }
+            }
+            Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large) {
+                Row(
+                    Modifier.fillMaxWidth().clickable { closeApp = !closeApp; settings.closeAppNotifications = closeApp }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f).padding(end = 14.dp)) {
+                        Text(stringResource(R.string.sources_close), style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            stringResource(R.string.sources_close_text),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(checked = closeApp, onCheckedChange = { closeApp = it; settings.closeAppNotifications = it })
                 }
             }
             Text(

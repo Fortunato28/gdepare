@@ -563,4 +563,6 @@
     <string name="source_anygo">AnyGo</string>
     <string name="source_anygo_text">Deljenje automobila: završen najam („Rent is over. Total: …“) postaje trošak u „Iznajmljivanje automobila“.</string>
     <string name="payment_sources_sub">Google Wallet, Booking.com mejlovi, AnyGo</string>
+    <string name="sources_close">Zatvori obaveštenje kad je trošak dodat</string>
+    <string name="sources_close_text">Za AnyGo i Booking.com mejlove: obaveštenje nestaje kad GdePare sačuva trošak (mejl ostaje u sandučetu). Google Wallet ima svoja podešavanja.</string>
 </resources>

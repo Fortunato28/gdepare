@@ -58,7 +58,7 @@ class WalletListenerService : NotificationListenerService() {
         val container = (application as FinanceApp).container
         container.appScope.launch {
             try {
-                container.walletRepository.onAppNotification(sbn.packageName, at, title, text)
+                container.walletRepository.onAppNotification(sbn.packageName, at, title, text, sbn.key)
                     ?.let { Log.i(TAG, "Expense $it added from a ${sbn.packageName} notification") }
             } catch (e: Exception) {
                 Log.e(TAG, "Could not save an app payment", e)

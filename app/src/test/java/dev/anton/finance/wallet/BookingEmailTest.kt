@@ -78,6 +78,7 @@ The Netherlands"""
     private lateinit var db: FinanceDatabase
     private lateinit var repo: WalletRepository
     private lateinit var settings: AppSettings
+    private val closed = mutableListOf<String>()
 
     @Before
     fun setUp() {
@@ -85,7 +86,7 @@ The Netherlands"""
         db = Room.inMemoryDatabaseBuilder(ctx, FinanceDatabase::class.java).allowMainThreadQueries().build()
         Seed.seedAll(db.openHelper.writableDatabase)
         settings = AppSettings(ctx).apply { readBookingEmails = true }
-        repo = WalletRepository(db.walletDao(), db.receiptDao(), PaymentReminders(ctx, settings), settings, clock = { 1 })
+        repo = WalletRepository(db.walletDao(), db.receiptDao(), PaymentReminders(ctx, settings), settings, closeNotification = { closed += it }, clock = { 1 })
     }
 
     @After
@@ -150,8 +151,14 @@ The Netherlands"""
         val (key, name) = query("SELECT c.stableKey, c.name FROM items i JOIN categories c ON c.id = i.categoryId WHERE i.receiptId = $id")
         assertEquals("transport.car_rental", key)
         assertEquals("Car rental", name)
-        // The same notification again: nothing new. The next rental (another time): a new expense.
-        assertNull(repo.onAppNotification("anygo.ct.ms", at, null, text))
+        // The same notification again: nothing new, and it is closed once saved.
+        assertNull(repo.onAppNotification("anygo.ct.ms", at, null, text, "k1"))
+        assertEquals(listOf("k1"), closed)
+        settings.closeAppNotifications = false
+        assertNull(repo.onAppNotification("anygo.ct.ms", at, null, text, "k2"))
+        assertEquals(listOf("k1"), closed)
+        settings.closeAppNotifications = true
+        // The next rental (another time): a new expense.
         assertNotNull(repo.onAppNotification("anygo.ct.ms", at + 86_400_000, null, "Rent is over. Total: 920 rsd."))
         // Not the end of a rental.
         assertNull(repo.onAppNotification("anygo.ct.ms", at, null, "Your car is booked for 15 minutes for free."))

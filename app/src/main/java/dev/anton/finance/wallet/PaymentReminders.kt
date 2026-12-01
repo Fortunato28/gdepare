@@ -43,7 +43,8 @@ class PaymentReminders(private val context: Context, private val settings: AppSe
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val n = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_camera)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(0xFF006B58.toInt()) // app green: tints the peach in the notification header
             .setContentTitle(context.getString(R.string.reminder_title, amount, p.merchant.orEmpty()).trim())
             .setContentText(context.getString(R.string.reminder_text))
             .setContentIntent(open)
@@ -81,7 +82,8 @@ class PaymentReminders(private val context: Context, private val settings: AppSe
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val n = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_camera)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(0xFF006B58.toInt()) // app green: tints the peach in the notification header
             .setContentTitle(context.getString(R.string.added_without_receipt, amount, r.categoryName).trim())
             .setContentText(context.getString(R.string.added_without_receipt_hint))
             .setContentIntent(open)
@@ -113,7 +115,8 @@ class PaymentReminders(private val context: Context, private val settings: AppSe
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val n = NotificationCompat.Builder(context, CHANNEL_RECURRING)
-            .setSmallIcon(R.drawable.ic_camera)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(0xFF006B58.toInt()) // app green: tints the peach in the notification header
             .setContentTitle(context.getString(R.string.recurring_added, name, shown).trim())
             .setContentIntent(open)
             .setAutoCancel(true)
@@ -138,7 +141,8 @@ class PaymentReminders(private val context: Context, private val settings: AppSe
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val n = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_camera)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(0xFF006B58.toInt()) // app green: tints the peach in the notification header
             .setContentTitle(context.getString(R.string.app_payment_added, name, shown).trim())
             .setContentText(context.getString(R.string.app_payment_added_hint))
             .setContentIntent(open)

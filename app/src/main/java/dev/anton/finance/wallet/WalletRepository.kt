@@ -95,11 +95,15 @@ class WalletRepository(
      * expense by itself: its name, amount and time, the source's category (or my rule for that name),
      * the default account. What the notification said is kept (without secrets). The same payment seen
      * again (re-shown, or in two mail apps) makes nothing new, even if the expense was deleted.
+     * Once the expense is safely stored (now or before), the app's notification is closed if so set.
      * Returns the new expense's id, or null.
      */
-    suspend fun onAppNotification(packageName: String, at: Long, title: String?, text: String?): Long? {
+    suspend fun onAppNotification(
+        packageName: String, at: Long, title: String?, text: String?, notificationKey: String? = null,
+    ): Long? {
         val p = AppPayments.parse(packageName, title, text, at, settings) ?: return null
-        if (dao.emailExpense(p.key, p.amount, p.currency) != null) return null
+        val close = { if (notificationKey != null && settings.closeAppNotifications) closeNotification(notificationKey) }
+        if (dao.emailExpense(p.key, p.amount, p.currency) != null) { close(); return null }
         startersReady()
         val normalized = dev.anton.finance.fiscal.ItemNames.normalize(p.name)
         val mine = dao.ruleFor(normalized)
@@ -128,6 +132,7 @@ class WalletRepository(
         )
         val raw = dev.anton.finance.data.db.RawReceiptEntity(receiptId = 0, qrUrl = p.key, responseBody = p.raw, fetchedAt = at)
         val id = dao.insertEmailExpense(receipt, item, raw)
+        close()
         // A card payment caught from Google Wallet for this charge now has its expense.
         matchAll()
         reminders.showAppPaymentAdded(id, p.name, p.amount, p.currency)

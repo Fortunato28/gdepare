@@ -465,6 +465,7 @@ private fun ReceiptRow(
                 if (row.source == ReceiptSource.RECURRING) Pill(stringResource(R.string.label_recurring), null)
                 if (row.source == ReceiptSource.WALLET) Pill(stringResource(R.string.label_no_receipt), null)
                 if (row.source == ReceiptSource.EMAIL) Pill(stringResource(R.string.label_email), null)
+                if (row.source == ReceiptSource.APP) Pill(stringResource(R.string.label_app), null)
                 if (row.fromPhoto) Pill(stringResource(R.string.label_recognized), 0xFFFFA726)
                 problem?.let { Pill(it, 0xFFEF5350) }
             }

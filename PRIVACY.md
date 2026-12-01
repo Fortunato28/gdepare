@@ -25,6 +25,8 @@ The network is used only for the following, and only for the job described.
 
 **Booking.com payment emails**: with the same notification access, notifications of mail apps (Gmail, Samsung Email, Outlook, Proton Mail) and of the Booking.com app are looked at on the phone. Only a Booking.com "Payment successful" email is used: it becomes an expense, and its text is stored in the local database without the booking PIN. Every other email is ignored and not stored. Nothing is sent anywhere. It can be switched off in Settings → Payments from other apps.
 
+**AnyGo notifications** (car sharing) are read the same way: the end-of-rental notification ("Rent is over. Total: …") becomes an expense and its text is stored locally. Nothing is sent anywhere. Also switched in Settings → Payments from other apps.
+
 **Your AI key** is encrypted with the Android Keystore and never leaves the phone except in requests to the provider you chose.
 
 Every network use must be listed here and on the in-app About screen. A pull request that adds one without that will not be merged.

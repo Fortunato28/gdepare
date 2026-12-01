@@ -23,6 +23,8 @@ class WalletRepository(
     /** A payment got its receipt: lets the card choose the account. */
     private val onLinked: suspend (receiptId: Long, card: String?) -> Unit = { _, _ -> },
     private val clock: () -> Long = System::currentTimeMillis,
+    /** Waits until starter categories added in updates exist (Car rental...), so new expenses can use them. */
+    private val startersReady: suspend () -> Unit = {},
 ) {
     fun observeAll(): Flow<List<WalletPaymentEntity>> = dao.observeAll()
     fun observeUnmatchedCount(): Flow<Int> = dao.observeUnmatchedCount()
@@ -89,36 +91,34 @@ class WalletRepository(
     }
 
     /**
-     * A payment confirmed by email (Booking.com, seen in a mail app's notification) becomes an expense
-     * by itself: the property's name, the amount paid, the email's time, Travel › Accommodation (or my
-     * rule for that name), the default account. The email's text is kept without the booking PIN. The
-     * same email seen again (re-shown, or in two mail apps) makes nothing new, even if the expense was
-     * deleted. Returns the new expense's id, or null.
+     * A payment another app told about (a Booking.com email, the end of an AnyGo rental...) becomes an
+     * expense by itself: its name, amount and time, the source's category (or my rule for that name),
+     * the default account. What the notification said is kept (without secrets). The same payment seen
+     * again (re-shown, or in two mail apps) makes nothing new, even if the expense was deleted.
+     * Returns the new expense's id, or null.
      */
-    suspend fun onPaymentEmail(postedAt: Long, title: String?, text: String?): Long? {
-        if (!settings.readBookingEmails) return null
-        val p = BookingEmailParser.parse(title, text) ?: return null
-        val key = BookingEmailParser.key(p.confirmation)
-        if (dao.emailExpense(key, p.amount, p.currency) != null) return null
-        val name = p.property ?: "Booking.com"
-        val normalized = dev.anton.finance.fiscal.ItemNames.normalize(name)
+    suspend fun onAppNotification(packageName: String, at: Long, title: String?, text: String?): Long? {
+        val p = AppPayments.parse(packageName, title, text, at, settings) ?: return null
+        if (dao.emailExpense(p.key, p.amount, p.currency) != null) return null
+        startersReady()
+        val normalized = dev.anton.finance.fiscal.ItemNames.normalize(p.name)
         val mine = dao.ruleFor(normalized)
-        val categoryId = mine ?: dao.categoryIdByKey("travel.accommodation") ?: dao.categoryIdByKey("travel")
+        val categoryId = mine ?: p.categoryKeys.firstNotNullOfOrNull { dao.categoryIdByKey(it) }
         val receipt = ReceiptEntity(
-            source = ReceiptSource.EMAIL,
+            source = p.source,
             type = ReceiptType.SALE,
             status = ReceiptStatus.MANUAL,
-            issuedAt = postedAt,
+            issuedAt = at,
             totalAmount = p.amount,
             currency = p.currency,
-            note = name,
+            note = p.name,
             accountId = dao.defaultAccountId(),
             createdAt = clock(),
         )
         val item = ItemEntity(
             receiptId = 0,
             position = 0,
-            name = name,
+            name = p.name,
             normalizedName = normalized,
             quantity = 1000,
             unitPrice = p.amount,
@@ -126,16 +126,11 @@ class WalletRepository(
             categoryId = categoryId,
             categorySource = if (categoryId == null) null else if (mine != null) CategorySource.RULE else CategorySource.AUTO,
         )
-        val raw = dev.anton.finance.data.db.RawReceiptEntity(
-            receiptId = 0,
-            qrUrl = key,
-            responseBody = BookingEmailParser.storable(title, text),
-            fetchedAt = postedAt,
-        )
+        val raw = dev.anton.finance.data.db.RawReceiptEntity(receiptId = 0, qrUrl = p.key, responseBody = p.raw, fetchedAt = at)
         val id = dao.insertEmailExpense(receipt, item, raw)
         // A card payment caught from Google Wallet for this charge now has its expense.
         matchAll()
-        reminders.showEmailAdded(id, name, p.amount, p.currency)
+        reminders.showAppPaymentAdded(id, p.name, p.amount, p.currency)
         return id
     }
 

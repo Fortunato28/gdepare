@@ -102,7 +102,7 @@ The Netherlands"""
         // The card payment for it, caught from Google Wallet a minute earlier.
         repo.onNotification(WalletRepository.WALLET_PACKAGE, at - 60_000, "BOOKING.COM", "THB 62,325.00 with TBC CARD ••4821", null, "w1")
 
-        val id = repo.onPaymentEmail(at, "Booking.com", email)
+        val id = repo.onAppNotification("com.google.android.gm", at, "Booking.com", email)
         assertNotNull(id)
         val (source, total, currency, note, issuedAt) =
             query("SELECT source, totalAmount, currency, note, issuedAt FROM receipts WHERE id = $id")
@@ -125,12 +125,38 @@ The Netherlands"""
 
         // Shown again (or in a second mail app), even after being deleted: nothing new.
         db.openHelper.writableDatabase.execSQL("UPDATE receipts SET deletedAt = 5 WHERE id = $id")
-        assertNull(repo.onPaymentEmail(at + 1000, "Booking.com", email))
+        assertNull(repo.onAppNotification("com.google.android.gm", at + 1000, "Booking.com", email))
         assertEquals("1", query("SELECT COUNT(*) FROM receipts")[0])
 
         // Switched off: emails are not read.
         settings.readBookingEmails = false
-        assertNull(repo.onPaymentEmail(at, "Booking.com", email.replace("1234567890", "1111111111")))
+        assertNull(repo.onAppNotification("com.google.android.gm", at, "Booking.com", email.replace("1234567890", "1111111111")))
         settings.readBookingEmails = true
+    }
+
+    @Test
+    fun anyGoRentalBecomesCarRental() = runBlocking {
+        val at = 1_796_164_312_186L
+        val text = "Rent is over. Total: 1680.00 rsd. Promo code for friends: ABC123."
+        // Another app's notification with the same text is not AnyGo's.
+        assertNull(repo.onAppNotification("com.example.other", at, null, text))
+        val id = repo.onAppNotification("anygo.ct.ms", at, null, text)
+        assertNotNull(id)
+        val (source, total, currency, note) = query("SELECT source, totalAmount, currency, note FROM receipts WHERE id = $id")
+        assertEquals(ReceiptSource.APP.name, source)
+        assertEquals("168000", total)
+        assertEquals("RSD", currency)
+        assertEquals("AnyGo", note)
+        val (key, name) = query("SELECT c.stableKey, c.name FROM items i JOIN categories c ON c.id = i.categoryId WHERE i.receiptId = $id")
+        assertEquals("transport.car_rental", key)
+        assertEquals("Car rental", name)
+        // The same notification again: nothing new. The next rental (another time): a new expense.
+        assertNull(repo.onAppNotification("anygo.ct.ms", at, null, text))
+        assertNotNull(repo.onAppNotification("anygo.ct.ms", at + 86_400_000, null, "Rent is over. Total: 920 rsd."))
+        // Not the end of a rental.
+        assertNull(repo.onAppNotification("anygo.ct.ms", at, null, "Your car is booked for 15 minutes for free."))
+        settings.readAnyGo = false
+        assertNull(repo.onAppNotification("anygo.ct.ms", at + 2 * 86_400_000, null, text))
+        settings.readAnyGo = true
     }
 }

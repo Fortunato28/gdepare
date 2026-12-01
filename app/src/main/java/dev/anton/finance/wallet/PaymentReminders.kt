@@ -121,8 +121,8 @@ class PaymentReminders(private val context: Context, private val settings: AppSe
         runCatching { NotificationManagerCompat.from(context).notify("recurring", receiptId.toInt(), n) }
     }
 
-    /** "Added from email: SJ Phuket Hotel THB 62,325". */
-    fun showEmailAdded(receiptId: Long, name: String, amount: Long, currency: String) {
+    /** "Added automatically: SJ Phuket Hotel THB 62,325". */
+    fun showAppPaymentAdded(receiptId: Long, name: String, amount: Long, currency: String) {
         if (!settings.notifyEmailAdded) return
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
@@ -139,12 +139,12 @@ class PaymentReminders(private val context: Context, private val settings: AppSe
         )
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_camera)
-            .setContentTitle(context.getString(R.string.email_added, name, shown).trim())
-            .setContentText(context.getString(R.string.email_added_hint))
+            .setContentTitle(context.getString(R.string.app_payment_added, name, shown).trim())
+            .setContentText(context.getString(R.string.app_payment_added_hint))
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()
-        runCatching { NotificationManagerCompat.from(context).notify("email", receiptId.toInt(), n) }
+        runCatching { NotificationManagerCompat.from(context).notify("app-payment", receiptId.toInt(), n) }
     }
 
     fun cancel(paymentId: Long) = NotificationManagerCompat.from(context).cancel(TAG, paymentId.toInt())

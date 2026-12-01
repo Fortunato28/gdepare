@@ -58,16 +58,19 @@ enum class PaymentSource(
     val hasDetails: Boolean = false,
 ) {
     GOOGLE_WALLET("💳", 0xFF7E57C2, R.string.source_wallet, R.string.source_wallet_text, hasDetails = true),
-    BOOKING_EMAIL("🏨", 0xFF1E88E5, R.string.source_booking, R.string.source_booking_text);
+    BOOKING_EMAIL("🏨", 0xFF1E88E5, R.string.source_booking, R.string.source_booking_text),
+    ANYGO("🚗", 0xFF43A047, R.string.source_anygo, R.string.source_anygo_text);
 
     fun isOn(s: AppSettings) = when (this) {
         GOOGLE_WALLET -> s.readWallet
         BOOKING_EMAIL -> s.readBookingEmails
+        ANYGO -> s.readAnyGo
     }
 
     fun set(s: AppSettings, on: Boolean) = when (this) {
         GOOGLE_WALLET -> s.readWallet = on
         BOOKING_EMAIL -> s.readBookingEmails = on
+        ANYGO -> s.readAnyGo = on
     }
 }
 

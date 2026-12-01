@@ -177,6 +177,9 @@ class AppContainer(private val context: Context) {
         appSettings.privacyMode = on
         privacy.value = on
     }
+    /** Starter categories added in updates exist (set by FinanceApp at start); expenses made by themselves wait for it. */
+    val startersReady = kotlinx.coroutines.CompletableDeferred<Unit>()
+
     val walletRepository = WalletRepository(
         database.walletDao(),
         database.receiptDao(),
@@ -184,6 +187,7 @@ class AppContainer(private val context: Context) {
         appSettings,
         closeNotification = { WalletListenerService.close(it) },
         onLinked = { receiptId, card -> accountRepository.assignFromCard(receiptId, card) },
+        startersReady = { startersReady.await() },
     )
     val receiptFetcher = ReceiptFetcher(
         database.fetchDao(),

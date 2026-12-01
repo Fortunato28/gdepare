@@ -543,13 +543,9 @@
     <string name="ai_send_shops_text">Podrazumevano isključeno. AI dobija i naziv prodavnice („PIETRA VRACAR“), određuje kakvo je to mesto (restoran, bar, apoteka…) i po tome razvrstava njene proizvode. Za svaku prodavnicu pita se jednom.</string>
     <string name="ai_read_photos">Čitaj račune bez ispravnog QR koda</string>
     <string name="ai_read_photos_text">Podrazumevano isključeno. Ako se QR kod ne može pročitati (izgužvan ili izbledeo račun), fotografije računa šalju se AI-ju, koji čita prodavnicu, datum, iznos i proizvode. Mnogo bolje od prepoznavanja na telefonu. Šalje se cela fotografija: sve što je odštampano na računu ide AI provajderu.</string>
-    <string name="email_added">Dodato iz mejla: %1$s %2$s</string>
-    <string name="email_added_hint">Plaćanje Booking.com. Otvorite da proverite ili izmenite.</string>
-    <string name="notify_email_added">Trošak dodat iz Booking.com mejla</string>
     <string name="label_email">✉️ iz mejla</string>
     <string name="booking_confirmation">Booking.com potvrda</string>
     <string name="payment_sources">Plaćanja iz drugih aplikacija</string>
-    <string name="payment_sources_sub">Google Wallet, Booking.com mejlovi</string>
     <string name="sources_intro">GdePare može da čita obaveštenja ovih aplikacija — ovde, na telefonu — da uhvati vaša plaćanja. Isključite šta vam ne treba. Ništa se nikud ne šalje.</string>
     <string name="sources_access_text">Da bi čitao obaveštenja drugih aplikacija, GdePare-u treba pristup obaveštenjima. Dozvolite ga za GdePare u podešavanjima Android-a.</string>
     <string name="source_wallet">Google Wallet</string>
@@ -559,4 +555,12 @@
     <string name="sources_more_settings">Još podešavanja</string>
     <string name="sources_more">Banka, novčanik, rezervacije ili dostava koju GdePare treba da čita? Pošaljite snimak ekrana obaveštenja o plaćanju (iznose možete sakriti sa 👁).</string>
     <string name="sources_suggest">Predloži aplikaciju</string>
+    <string name="app_payment_added">Dodato automatski: %1$s %2$s</string>
+    <string name="app_payment_added_hint">Otvorite da proverite ili izmenite.</string>
+    <string name="notify_email_added">Trošak dodat iz druge aplikacije (mejl, AnyGo…)</string>
+    <string name="label_app">📲 iz aplikacije</string>
+    <string name="notification_text">Obaveštenje</string>
+    <string name="source_anygo">AnyGo</string>
+    <string name="source_anygo_text">Deljenje automobila: završen najam („Rent is over. Total: …“) postaje trošak u „Iznajmljivanje automobila“.</string>
+    <string name="payment_sources_sub">Google Wallet, Booking.com mejlovi, AnyGo</string>
 </resources>

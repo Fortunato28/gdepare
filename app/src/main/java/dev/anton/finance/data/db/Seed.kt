@@ -277,6 +277,7 @@ internal object Seed {
     private val laterSubcategories = listOf(
         Triple("cafes_restaurants", "drinks", "🍹"),
         Triple("travel", "accommodation", "🏨"),
+        Triple("transport", "car_rental", "🚗"),
     )
 
     fun ensureLaterStarters(db: SupportSQLiteDatabase) {
@@ -290,7 +291,7 @@ internal object Seed {
             val position = db.query("SELECT COALESCE(MAX(position), 0) + 1 FROM categories").use { it.moveToFirst(); it.getInt(0) }
             db.execSQL(
                 "INSERT INTO categories (name, parentId, color, icon, archived, position, stableKey) VALUES (?, ?, ?, ?, 0, ?, ?)",
-                arrayOf<Any?>(key.replaceFirstChar { it.uppercase() }, parent.first, parent.second, icon, position, full),
+                arrayOf<Any?>(dev.anton.finance.data.StarterNames.name(full, dev.anton.finance.data.StarterNames.Lang.EN) ?: key.replaceFirstChar { it.uppercase() }, parent.first, parent.second, icon, position, full),
             )
         }
     }

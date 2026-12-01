@@ -528,13 +528,9 @@
     <string name="ai_send_shops_text">Off by default. The AI also gets the shop\'s name (“PIETRA VRACAR”), tells what kind of place an unknown shop is (restaurant, bar, pharmacy…) and sorts its products by that. Each shop is asked about once.</string>
     <string name="ai_read_photos">Read receipts without a working QR code</string>
     <string name="ai_read_photos_text">Off by default. When the QR code can\'t be read (crumpled or faded paper), the photos of the receipt are sent to the AI, which reads the shop, date, total and products. Much better than the phone\'s own recognition. The whole photo is sent: anything printed on the receipt goes to the AI provider.</string>
-    <string name="email_added">Added from email: %1$s %2$s</string>
-    <string name="email_added_hint">Booking.com payment. Open it to check or change.</string>
-    <string name="notify_email_added">Expense added from a Booking.com email</string>
     <string name="label_email">✉️ from email</string>
     <string name="booking_confirmation">Booking.com confirmation</string>
     <string name="payment_sources">Payments from other apps</string>
-    <string name="payment_sources_sub">Google Wallet, Booking.com emails</string>
     <string name="sources_intro">GdePare can read notifications of these apps, on this phone, to catch your payments. Turn off what you don\'t want. Nothing is sent anywhere.</string>
     <string name="sources_access_text">To read other apps\' notifications GdePare needs notification access. Allow it for GdePare in Android settings.</string>
     <string name="source_wallet">Google Wallet</string>
@@ -544,4 +540,12 @@
     <string name="sources_more_settings">More settings</string>
     <string name="sources_more">A bank, wallet, booking or delivery app GdePare should read too? Send a screenshot of its payment notification (hide the amounts with 👁 if you like).</string>
     <string name="sources_suggest">Suggest an app</string>
+    <string name="app_payment_added">Added automatically: %1$s %2$s</string>
+    <string name="app_payment_added_hint">Open it to check or change.</string>
+    <string name="notify_email_added">Expense added from another app (an email, AnyGo…)</string>
+    <string name="label_app">📲 from app</string>
+    <string name="notification_text">Notification</string>
+    <string name="source_anygo">AnyGo</string>
+    <string name="source_anygo_text">Car sharing: a finished rental (“Rent is over. Total: …”) becomes an expense in Car rental.</string>
+    <string name="payment_sources_sub">Google Wallet, Booking.com emails, AnyGo</string>
 </resources>

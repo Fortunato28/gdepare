@@ -43,6 +43,7 @@ object StarterNames {
         "transport.fuel" to Triple("Fuel", "Топливо", "Гориво"),
         "transport.parking" to Triple("Parking", "Парковка", "Паркинг"),
         "transport.car_service" to Triple("Car service", "Автосервис", "Сервис аутомобила"),
+        "transport.car_rental" to Triple("Car rental", "Аренда авто", "Изнајмљивање аутомобила"),
         "pharmacy" to Triple("Pharmacy", "Аптека", "Апотека"),
         "home" to Triple("Home", "Дом", "Дом"),
         "home.furniture" to Triple("Furniture", "Мебель", "Намештај"),

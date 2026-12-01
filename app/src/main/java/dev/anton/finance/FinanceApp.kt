@@ -19,6 +19,7 @@ class FinanceApp : Application() {
         container.appScope.launch {
             // Starter categories added in updates (e.g. Cafes › Drinks) before categorising.
             runCatching { dev.anton.finance.data.db.Seed.ensureLaterStarters(container.database.openHelper.writableDatabase) }
+            container.startersReady.complete(Unit)
             runCatching { container.autoCategorizer.run() }
         }
         dev.anton.finance.news.NewsWorker.schedule(androidx.work.WorkManager.getInstance(this))

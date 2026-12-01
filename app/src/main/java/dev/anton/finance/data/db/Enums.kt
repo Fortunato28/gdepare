@@ -16,6 +16,9 @@ enum class ReceiptSource {
 
     /** Created from a payment confirmation email (Booking.com) seen in a mail app's notification. */
     EMAIL,
+
+    /** Created from another app's payment notification (AnyGo car sharing, ...). */
+    APP,
 }
 
 enum class Frequency { MONTHLY, WEEKLY, YEARLY, EVERY_N_DAYS }

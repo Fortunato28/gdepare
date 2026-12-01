@@ -100,13 +100,19 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(KEY_READ_BOOKING, true)
         set(v) = prefs.edit().putBoolean(KEY_READ_BOOKING, v).apply()
 
-    /** Notification when an expense was added from a payment email. */
+    /** AnyGo car sharing: a finished rental becomes an expense. */
+    var readAnyGo: Boolean
+        get() = prefs.getBoolean(KEY_READ_ANYGO, true)
+        set(v) = prefs.edit().putBoolean(KEY_READ_ANYGO, v).apply()
+
+    /** Notification when an expense was added from another app's notification (an email, AnyGo...). */
     var notifyEmailAdded: Boolean
         get() = prefs.getBoolean(KEY_NOTIFY_EMAIL, true)
         set(v) = prefs.edit().putBoolean(KEY_NOTIFY_EMAIL, v).apply()
 
     private companion object {
         const val KEY_READ_WALLET = "read_wallet"
+        const val KEY_READ_ANYGO = "read_anygo"
         const val KEY_READ_BOOKING = "read_booking_emails"
         const val KEY_NOTIFY_EMAIL = "notify_email_added"
         const val KEY_FEEDBACK_MONTH = "feedback_month"

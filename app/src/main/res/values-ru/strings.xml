@@ -560,13 +560,9 @@
     <string name="ai_send_shops_text">По умолчанию выключено. ИИ получает и название магазина («PIETRA VRACAR»), определяет, что это за место (ресторан, бар, аптека…), и раскладывает его товары с учётом этого. О каждом магазине спрашивается один раз.</string>
     <string name="ai_read_photos">Читать чеки без рабочего QR-кода</string>
     <string name="ai_read_photos_text">По умолчанию выключено. Если QR-код не читается (мятый или выцветший чек), фото чека отправляются ИИ, и он читает магазин, дату, сумму и товары. Намного лучше, чем распознавание на телефоне. Отправляется всё фото: всё, что напечатано на чеке, попадает к провайдеру ИИ.</string>
-    <string name="email_added">Добавлено из письма: %1$s %2$s</string>
-    <string name="email_added_hint">Оплата Booking.com. Откройте, чтобы проверить или изменить.</string>
-    <string name="notify_email_added">Трата добавлена из письма Booking.com</string>
     <string name="label_email">✉️ из письма</string>
     <string name="booking_confirmation">Подтверждение Booking.com</string>
     <string name="payment_sources">Оплаты из других приложений</string>
-    <string name="payment_sources_sub">Google Wallet, письма Booking.com</string>
     <string name="sources_intro">GdePare может читать уведомления этих приложений — здесь, на телефоне, — чтобы ловить ваши оплаты. Выключите то, что не нужно. Ничего никуда не отправляется.</string>
     <string name="sources_access_text">Чтобы читать уведомления других приложений, GdePare нужен доступ к уведомлениям. Разрешите его для GdePare в настройках Android.</string>
     <string name="source_wallet">Google Wallet</string>
@@ -576,4 +572,12 @@
     <string name="sources_more_settings">Другие настройки</string>
     <string name="sources_more">Банк, кошелёк, бронирование или доставка, которые GdePare тоже стоит читать? Пришлите скриншот уведомления об оплате (суммы можно скрыть 👁).</string>
     <string name="sources_suggest">Предложить приложение</string>
+    <string name="app_payment_added">Добавлено автоматически: %1$s %2$s</string>
+    <string name="app_payment_added_hint">Откройте, чтобы проверить или изменить.</string>
+    <string name="notify_email_added">Трата добавлена из другого приложения (письмо, AnyGo…)</string>
+    <string name="label_app">📲 из приложения</string>
+    <string name="notification_text">Уведомление</string>
+    <string name="source_anygo">AnyGo</string>
+    <string name="source_anygo_text">Каршеринг: завершённая аренда («Rent is over. Total: …») становится тратой в «Аренда авто».</string>
+    <string name="payment_sources_sub">Google Wallet, письма Booking.com, AnyGo</string>
 </resources>

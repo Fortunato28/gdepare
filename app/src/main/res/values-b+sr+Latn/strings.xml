@@ -562,6 +562,8 @@
     <string name="notification_text">Obaveštenje</string>
     <string name="source_anygo">AnyGo</string>
     <string name="source_anygo_text">Deljenje automobila: završen najam („Rent is over. Total: …“) postaje trošak u „Iznajmljivanje automobila“.</string>
+    <string name="source_wolt">Wolt mejlovi</string>
+    <string name="source_wolt_text">Mejlovi „porudžbina je isporučena“ sa računom postaju troškovi u „Dostava hrane“: koliko ste platili, bez Wolt kredita. Ostali mejlovi se ne čitaju i ne čuvaju.</string>
     <string name="payment_sources_sub">Google Wallet, Booking.com mejlovi, AnyGo</string>
     <string name="sources_close">Zatvori obaveštenje kad je trošak dodat</string>
     <string name="sources_close_text">Za AnyGo i Booking.com mejlove: obaveštenje nestaje kad GdePare sačuva trošak (mejl ostaje u sandučetu). Google Wallet ima svoja podešavanja.</string>

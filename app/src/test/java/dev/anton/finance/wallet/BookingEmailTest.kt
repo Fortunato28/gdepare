@@ -166,4 +166,48 @@ The Netherlands"""
         assertNull(repo.onAppNotification("anygo.ct.ms", at + 2 * 86_400_000, null, text))
         settings.readAnyGo = true
     }
+
+    // A Wolt receipt email as Gmail shows it (made-up venue and order ID); amounts carry invisible LTR marks.
+    private val lrm = "\u200E"
+    private val wolt = """Vaša porudžbina je isporučena: Kifla i Kafa 02.12.2026
+Hvala na porudžbini, Ana!
+Račun:
+Kifla i Kafa
+децембар 02, 2026, 15:10${" "}
+ID porudžbine: 0a1b2c3d4e5f60718293a4b5
+Ukupno
+RSD ${lrm}1.380,00
+${lrm}1.311,33
+Krediti
+${lrm}68,67
+Podaci u vezi sa tvojom porudžbinom su prilogu imejla."""
+
+    @Test
+    fun woltOrderBecomesFoodDelivery() = runBlocking {
+        val at = 1_796_220_735_089L
+        // Charged when ordered, almost an hour before the email about the delivery.
+        repo.onNotification(WalletRepository.WALLET_PACKAGE, at - 55 * 60_000, "Wolt doo", "RSD 1,311.33 with TBC CARD ••4821", null, "w1")
+        val id = repo.onAppNotification("com.google.android.gm", at, "Wolt", wolt, "g1")
+        assertNotNull(id)
+        val (source, total, currency, note) = query("SELECT source, totalAmount, currency, note FROM receipts WHERE id = $id")
+        assertEquals(ReceiptSource.EMAIL.name, source)
+        assertEquals("131133", total) // paid with money: 1380.00 minus 68.67 of Wolt credits
+        assertEquals("RSD", currency)
+        assertEquals("Kifla i Kafa", note)
+        assertEquals("cafes_restaurants.food_delivery", query("SELECT c.stableKey FROM items i JOIN categories c ON c.id = i.categoryId WHERE i.receiptId = $id")[0])
+        assertEquals("wolt:0a1b2c3d4e5f60718293a4b5", query("SELECT qrUrl FROM raw_receipts WHERE receiptId = $id")[0])
+        assertEquals(id, db.walletDao().observeAll().first().single().receiptId)
+        // The same email again (a second notification of it): nothing new, closed.
+        assertNull(repo.onAppNotification("com.google.android.gm", at, "Wolt", wolt, "g2"))
+        assertTrue("g2" in closed)
+        // No credits: the whole total.
+        val noCredits = wolt.replace("0a1b2c3d4e5f60718293a4b5", "ffffeeee0000").replace(Regex("\u200E1\\.311,33\nKrediti\n\u200E68,67"), "")
+        val second = repo.onAppNotification("com.google.android.gm", at + 1, "Wolt", noCredits)!!
+        assertEquals("138000", query("SELECT totalAmount FROM receipts WHERE id = $second")[0])
+        // Other Wolt emails (promotions) and switched off: nothing.
+        assertNull(repo.onAppNotification("com.google.android.gm", at, "Wolt", "Popust 20% na sledeću porudžbinu! Ukupno\nRSD 500"))
+        settings.readWoltEmails = false
+        assertNull(repo.onAppNotification("com.google.android.gm", at, "Wolt", wolt.replace("0a1b", "9999")))
+        settings.readWoltEmails = true
+    }
 }

@@ -110,6 +110,11 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(KEY_READ_ANYGO, true)
         set(v) = prefs.edit().putBoolean(KEY_READ_ANYGO, v).apply()
 
+    /** Wolt "order delivered" emails become expenses. */
+    var readWoltEmails: Boolean
+        get() = prefs.getBoolean(KEY_READ_WOLT, true)
+        set(v) = prefs.edit().putBoolean(KEY_READ_WOLT, v).apply()
+
     /** Notification when an expense was added from another app's notification (an email, AnyGo...). */
     var notifyEmailAdded: Boolean
         get() = prefs.getBoolean(KEY_NOTIFY_EMAIL, true)
@@ -119,6 +124,7 @@ class AppSettings(context: Context) {
         const val KEY_READ_WALLET = "read_wallet"
         const val KEY_CLOSE_APP = "close_app_notifications"
         const val KEY_READ_ANYGO = "read_anygo"
+        const val KEY_READ_WOLT = "read_wolt_emails"
         const val KEY_READ_BOOKING = "read_booking_emails"
         const val KEY_NOTIFY_EMAIL = "notify_email_added"
         const val KEY_FEEDBACK_MONTH = "feedback_month"

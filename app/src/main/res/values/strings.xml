@@ -547,6 +547,8 @@
     <string name="notification_text">Notification</string>
     <string name="source_anygo">AnyGo</string>
     <string name="source_anygo_text">Car sharing: a finished rental (“Rent is over. Total: …”) becomes an expense in Car rental.</string>
+    <string name="source_wolt">Wolt emails</string>
+    <string name="source_wolt_text">“Order delivered” emails with the receipt become expenses in Food delivery: what you paid, without Wolt credits. Other emails are ignored and not stored.</string>
     <string name="payment_sources_sub">Google Wallet, Booking.com emails, AnyGo</string>
     <string name="sources_close">Close the notification once the expense is added</string>
     <string name="sources_close_text">For AnyGo and Booking.com emails: their notification goes away when GdePare has saved the expense (the email stays in your mailbox). Google Wallet has its own settings.</string>

@@ -27,6 +27,8 @@ The network is used only for the following, and only for the job described.
 
 **AnyGo notifications** (car sharing) are read the same way: the end-of-rental notification ("Rent is over. Total: …") becomes an expense and its text is stored locally. Nothing is sent anywhere. Also switched in Settings → Payments from other apps.
 
+**Wolt receipt emails** are read the same way from mail app notifications: an "order delivered" email with the receipt becomes an expense (what was paid, without Wolt credits) and its text is stored locally. Other emails from Wolt and anyone else are ignored and not stored. Nothing is sent anywhere. Also switched in Settings → Payments from other apps.
+
 **Your AI key** is encrypted with the Android Keystore and never leaves the phone except in requests to the provider you chose.
 
 Every network use must be listed here and on the in-app About screen. A pull request that adds one without that will not be merged.

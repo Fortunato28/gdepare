@@ -579,6 +579,8 @@
     <string name="notification_text">Уведомление</string>
     <string name="source_anygo">AnyGo</string>
     <string name="source_anygo_text">Каршеринг: завершённая аренда («Rent is over. Total: …») становится тратой в «Аренда авто».</string>
+    <string name="source_wolt">Письма Wolt</string>
+    <string name="source_wolt_text">Письма «заказ доставлен» с чеком становятся тратами в «Доставка еды»: сколько вы заплатили, без кредитов Wolt. Другие письма не читаются и не сохраняются.</string>
     <string name="payment_sources_sub">Google Wallet, письма Booking.com, AnyGo</string>
     <string name="sources_close">Закрывать уведомление, когда трата добавлена</string>
     <string name="sources_close_text">Для AnyGo и писем Booking.com: уведомление исчезает, когда GdePare сохранил трату (письмо остаётся в почте). У Google Wallet свои настройки.</string>

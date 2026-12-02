@@ -27,14 +27,19 @@ interface WalletDao {
 
     /**
      * Receipt for a payment: same amount and currency, a sale, not in trash, not linked to another
-     * payment, time within [windowMs]. Closest in time first.
+     * payment, time within [windowMs]. An expense from an email or another app may come hours after the
+     * card payment (a Wolt order is charged when placed, its email comes on delivery). Closest in time first.
      */
     @Query(
         """
         SELECT r.id FROM receipts r
         WHERE r.deletedAt IS NULL AND r.type = 'SALE' AND r.totalAmount = :amount AND r.currency = :currency
-          AND ABS(COALESCE(r.issuedAt, r.createdAt) - :at) <=
+          AND COALESCE(r.issuedAt, r.createdAt) - :at BETWEEN -(
               CASE WHEN r.source = 'RECURRING' THEN $RECURRING_WINDOW_MS ELSE :windowMs END
+          ) AND (
+              CASE WHEN r.source = 'RECURRING' THEN $RECURRING_WINDOW_MS
+                   WHEN r.source IN ('EMAIL', 'APP') THEN $AFTER_PAYMENT_WINDOW_MS ELSE :windowMs END
+          )
           AND NOT EXISTS (SELECT 1 FROM wallet_payments w WHERE w.receiptId = r.id)
         ORDER BY ABS(COALESCE(r.issuedAt, r.createdAt) - :at)
         LIMIT 1
@@ -161,6 +166,9 @@ interface WalletDao {
 
         /** Wallet updates its notification within minutes to hours; a day is a safe bound. */
         const val SAME_TRANSACTION_MS = 24 * 60 * 60 * 1000L
+
+        /** Email or app expense after its card payment: delivery, end of a rental. */
+        const val AFTER_PAYMENT_WINDOW_MS = 6 * 60 * 60 * 1000L
 
         /** A subscription is created at noon of its due date; the bank may charge any time around it. */
         const val RECURRING_WINDOW_MS = 36 * 60 * 60 * 1000L

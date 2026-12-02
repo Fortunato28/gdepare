@@ -32,7 +32,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ProductEntity::class,
         CatalogOutboxEntity::class,
     ],
-    version = 16,
+    version = 17,
     exportSchema = true,
     autoMigrations = [
         // v3: receipts.invoiceType, raw_receipts.errorMessage/attempts, items.gtin, stores index.
@@ -59,6 +59,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AutoMigration(from = 14, to = 15),
         // v16: catalog_outbox (corrections waiting to be shared).
         AutoMigration(from = 15, to = 16),
+        // v17: products.place, catalog_outbox.place (answers that depend on the kind of place).
+        AutoMigration(from = 16, to = 17, spec = Migration16To17::class),
     ],
 )
 abstract class FinanceDatabase : RoomDatabase() {

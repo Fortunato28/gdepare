@@ -49,26 +49,29 @@ class SharedCatalog(
             prefs.edit().putString("install", it).apply()
         }
 
-    suspend fun queue(normalizedName: String?, gtin: String?, categoryKey: String?, origin: String) {
+    /** [place]: kind of place it was bought at ("" = a shop), see [ShopKind.place]. */
+    suspend fun queue(normalizedName: String?, gtin: String?, categoryKey: String?, origin: String, place: String = "") {
         if (!share || normalizedName.isNullOrBlank() || categoryKey == null) return
-        products.queue(CatalogOutboxEntity(normalizedName = normalizedName, gtin = gtin, categoryKey = categoryKey, origin = origin, createdAt = now()))
+        products.queue(CatalogOutboxEntity(normalizedName = normalizedName, gtin = gtin, categoryKey = categoryKey, origin = origin, createdAt = now(), place = place))
     }
 
     /**
      * Once: categories already set on receipts read off a photo (they were not shared before) go to the
      * outbox: mine as corrections, automatic ones as AI answers.
      */
-    suspend fun sharePhotoReceiptsOnce() {
+    suspend fun sharePhotoReceiptsOnce(placeOf: suspend (receiptId: Long) -> String) {
         if (!share || prefs.getBoolean("photo_shared", false)) return
         products.photoItemChoices().distinctBy { it.normalizedName }.forEach {
-            queue(it.normalizedName, it.gtin, it.categoryKey, if (it.categorySource == "AUTO") "ai" else "manual")
+            queue(it.normalizedName, it.gtin, it.categoryKey, if (it.categorySource == "AUTO") "ai" else "manual", placeOf(it.receiptId))
         }
         prefs.edit().putBoolean("photo_shared", true).apply()
     }
 
     /** Download the catalog if the copy on the phone is older than a day. Blocking; call off the main thread. */
     suspend fun refreshIfOld() {
-        if (now() - prefs.getLong("fetchedAt", 0) < DAY) return
+        // A copy downloaded before entries had a place (restaurant, cafe...) is replaced right away.
+        val fresh = prefs.getInt("copyVersion", 1) >= COPY_VERSION
+        if (fresh && now() - prefs.getLong("fetchedAt", 0) < DAY) return
         for (url in URLS) {
             val list = try {
                 download(url)
@@ -78,7 +81,7 @@ class SharedCatalog(
                 null
             } ?: continue
             products.replaceCatalog(list)
-            prefs.edit().putLong("fetchedAt", now()).apply()
+            prefs.edit().putLong("fetchedAt", now()).putInt("copyVersion", COPY_VERSION).apply()
             return
         }
     }
@@ -96,6 +99,7 @@ class SharedCatalog(
                     gtin = o["gtin"]?.jsonPrimitive?.contentOrNull,
                     normalizedName = o["name"]?.jsonPrimitive?.contentOrNull,
                     source = "CATALOG", categoryKey = key, payload = o.toString(), updatedAt = t,
+                    place = o["place"]?.jsonPrimitive?.contentOrNull.orEmpty(),
                 )
             }
         }
@@ -116,6 +120,7 @@ class SharedCatalog(
                             b.gtin?.let { put("gtin", it) }
                             put("category", b.categoryKey)
                             put("origin", b.origin)
+                            if (b.place.isNotEmpty()) put("place", b.place)
                         })
                     }
                 })
@@ -133,10 +138,13 @@ class SharedCatalog(
 
     companion object {
         private const val DAY = 24 * 60 * 60 * 1000L
+        /** 3: entries keep their place (2 could have got a stale copy from jsDelivr). */
+        private const val COPY_VERSION = 3
         const val COLLECTOR = "https://gdepare-catalog.gdepare.workers.dev"
+        // GitHub first: it serves a new version within minutes; jsDelivr may keep an old copy for hours.
         private val URLS = listOf(
-            "https://cdn.jsdelivr.net/gh/Fortunato28/gdepare-catalog@main/v1/products.json",
             "https://raw.githubusercontent.com/Fortunato28/gdepare-catalog/main/v1/products.json",
+            "https://cdn.jsdelivr.net/gh/Fortunato28/gdepare-catalog@main/v1/products.json",
         )
     }
 }

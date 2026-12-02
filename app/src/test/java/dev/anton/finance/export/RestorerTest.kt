@@ -30,7 +30,7 @@ class RestorerTest {
             .also { room.close() }
     }
 
-    private fun restorer() = Restorer(context, currentSchema = 16) { 0 }
+    private fun restorer() = Restorer(context, currentSchema = 17) { 0 }
 
     @Test
     fun restoresExportAndCanBringBackWhatWasReplaced() = runBlocking {
@@ -38,7 +38,7 @@ class RestorerTest {
         room.openHelper.writableDatabase.execSQL("UPDATE categories SET name = 'From backup' WHERE id = 1")
         photos.mkdirs()
         File(photos, "old.jpg").writeText("old photo")
-        val exporter = Exporter(context, { room.openHelper }, schemaVersion = 16)
+        val exporter = Exporter(context, { room.openHelper }, schemaVersion = 17)
         exporter.create()
         val zip = (exporter.state.value as ExportState.Ready).file
 
@@ -51,7 +51,7 @@ class RestorerTest {
         val ready = restorer.state.value
         assertTrue("state: $ready", ready is RestoreState.Ready)
         assertEquals(1, (ready as RestoreState.Ready).info.photos)
-        assertEquals(16, ready.info.schemaVersion)
+        assertEquals(17, ready.info.schemaVersion)
         assertTrue(ready.info.createdAt != null)
         // Checking touched nothing.
         assertTrue(File(photos, "new.jpg").exists())
@@ -114,11 +114,11 @@ class RestorerTest {
     fun refusesAnExportFromANewerApp() = runBlocking {
         val room = FinanceDatabase.create(context)
         room.openHelper.writableDatabase.execSQL("UPDATE categories SET name = 'x' WHERE id = 1")
-        val exporter = Exporter(context, { room.openHelper }, schemaVersion = 16)
+        val exporter = Exporter(context, { room.openHelper }, schemaVersion = 17)
         exporter.create()
         val zip = (exporter.state.value as ExportState.Ready).file
         room.close()
-        val restorer = Restorer(context, currentSchema = 15) { 0 }
+        val restorer = Restorer(context, currentSchema = 16) { 0 }
         restorer.stage(null) { zip.inputStream() }
         assertEquals(RestoreState.Failed(RestoreState.Reason.NEWER_APP), restorer.state.value)
         // A plain SQLite file with the right tables but a version from the future is refused the same way.
@@ -127,6 +127,6 @@ class RestorerTest {
             listOf("receipts", "items", "categories", "room_master_table").forEach { db.execSQL("CREATE TABLE $it (id INTEGER, deletedAt INTEGER)") }
             db.version = 99
         }
-        assertEquals(Restorer.DbCheck.Newer, Restorer.checkDatabase(file, 16))
+        assertEquals(Restorer.DbCheck.Newer, Restorer.checkDatabase(file, 17))
     }
 }

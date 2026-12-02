@@ -39,7 +39,9 @@ class AppContainer(private val context: Context) {
         onManual = { itemId, name, categoryId ->
             val p = database.productDao()
             if (itemId != null) {
-                p.shareableItem(itemId)?.let { sharedCatalog.queue(it.normalizedName, it.gtin, it.categoryKey, "manual") }
+                p.shareableItem(itemId)?.let {
+                    sharedCatalog.queue(it.normalizedName, it.gtin, it.categoryKey, "manual", autoCategorizer.placeOf(it.receiptId))
+                }
             } else if (name != null && !name.startsWith("wallet:")) {
                 // A rule by name (not a card-payment merchant).
                 sharedCatalog.queue(name, null, p.keyOf(categoryId), "manual")

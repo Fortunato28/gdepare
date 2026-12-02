@@ -63,7 +63,8 @@ class AutoCategorizer(
             val shopName = HashMap<Long, String>()
             val sendNames = aiSettings.sendShopNames
             val aiUsable = aiSettings.enabled && online && (forceAi || now() >= aiSettings.pausedUntil)
-            val receiptIds = (candidates.map { it.receiptId } + if (sendNames) dao.uncategorizedItems().map { it.receiptId } else emptyList()).distinct()
+            // Every receipt with something to decide: the kind of place also picks catalog entries and AI answers.
+            val receiptIds = (candidates.map { it.receiptId } + dao.uncategorizedItems().map { it.receiptId }).distinct()
             receiptIds.chunked(500).forEach { ids ->
                 dao.shopNames(ids).forEach { n ->
                     kinds[n.receiptId] = ShopKind.of(n)
@@ -94,12 +95,17 @@ class AutoCategorizer(
 
             val left = mutableListOf<ItemToCategorize>()
             val aiOnly = mutableListOf<ItemToCategorize>()
+            fun placeOf(item: ItemToCategorize) = ShopKind.place(kinds[item.receiptId])
             for (item in dao.uncategorizedItems()) {
-                if (item.id in venueFallback) { aiOnly += item; continue }
+                // Shared catalog, for this kind of place: by barcode, then by name.
+                val place = placeOf(item)
+                val fromCatalog = item.gtin?.let { products.byGtin(it, "CATALOG", place) }
+                    ?: item.normalizedName?.let { products.byName(it, "CATALOG", place) }
+                if (item.id in venueFallback) {
+                    if (!apply(item, fromCatalog?.categoryKey)) aiOnly += item
+                    continue
+                }
                 if (apply(item, ProductDictionary.keyFor(item.name))) continue
-                // Shared catalog: by barcode, then by name.
-                val fromCatalog = item.gtin?.let { products.byGtin(it, "CATALOG") }
-                    ?: item.normalizedName?.let { products.byName(it, "CATALOG") }
                 if (apply(item, fromCatalog?.categoryKey)) continue
                 left += item
             }
@@ -138,12 +144,14 @@ class AutoCategorizer(
             // AI for the rest, by name: cached answers first, then one request per batch of new names.
             val solved = HashSet<Long>()
             if (aiSettings.enabled) {
-                val ask = LinkedHashMap<String, MutableList<ItemToCategorize>>()
+                // The same product at another kind of place is a separate question (a cola: shop or restaurant).
+                val ask = LinkedHashMap<Pair<String, String>, MutableList<ItemToCategorize>>()
                 for (item in afterOff + aiOnly) {
                     val name = item.normalizedName ?: continue
-                    val cached = products.byName(name, "AI")
+                    val place = placeOf(item)
+                    val cached = products.byName(name, "AI", place)
                     if (cached != null) { if (apply(item, cached.categoryKey)) solved += item.id }
-                    else ask.getOrPut(name) { mutableListOf() } += item
+                    else ask.getOrPut(name to place) { mutableListOf() } += item
                 }
                 val paused = !forceAi && now() < aiSettings.pausedUntil
                 if (ask.isNotEmpty() && online && !paused) {
@@ -167,12 +175,13 @@ class AutoCategorizer(
                                 categories,
                                 examples,
                             )
-                            batch.forEachIndexed { i, (name, items) ->
+                            batch.forEachIndexed { i, (question, items) ->
+                                val (name, place) = question
                                 val key = answers[i]
-                                products.insert(ProductEntity(normalizedName = name, source = "AI", categoryKey = key, productName = items.first().name, updatedAt = now()))
+                                products.insert(ProductEntity(normalizedName = name, source = "AI", categoryKey = key, productName = items.first().name, updatedAt = now(), place = place))
                                 items.forEach { if (apply(it, key)) solved += it.id }
-                                // Only real product names (tax office receipts) go to the shared catalog.
-                                if (items.any { it.fiscal }) catalog?.queue(name, items.firstNotNullOfOrNull { it.gtin }, key, "ai")
+                                // Only printed product names (tax office or photo receipts) go to the shared catalog.
+                                if (items.any { it.fiscal }) catalog?.queue(name, items.firstNotNullOfOrNull { it.gtin }, key, "ai", place)
                                 asked++
                             }
                         }
@@ -242,6 +251,17 @@ class AutoCategorizer(
         const val EXAMPLES = 60
         const val SHOP_SOURCE = "AI_SHOP"
         private const val SHOP_PREFIX = "shop:"
+    }
+
+    /** Kind of place of a receipt ("" = a shop), for sharing my own choice with the catalog. */
+    suspend fun placeOf(receiptId: Long): String {
+        val names = dao.shopNames(listOf(receiptId)).firstOrNull() ?: return ""
+        ShopKind.of(names)?.let { return ShopKind.place(it) }
+        // A shop the AI classified earlier (only if I allowed sending shop names).
+        val shop = listOf(names.payment, names.store, names.company)
+            .firstNotNullOfOrNull { dev.anton.finance.util.ShopNames.clean(it)?.takeIf(String::isNotBlank) } ?: return ""
+        val cached = products.byName(SHOP_PREFIX + dev.anton.finance.wallet.MerchantCategories.normalize(shop), SHOP_SOURCE)
+        return ShopKind.place(cached?.categoryKey?.let { k -> ShopKind.entries.firstOrNull { it.name == k } })
     }
 
     /** "Auto" in the category picker: forget my rule and the AI's earlier answer for this name, decide again. */

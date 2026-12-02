@@ -4,18 +4,19 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 
-data class ShareableItem(val normalizedName: String?, val gtin: String?, val categoryKey: String?)
+data class ShareableItem(val normalizedName: String?, val gtin: String?, val categoryKey: String?, val receiptId: Long = 0)
 
 /** A categorised item of a receipt read off a photo, with how its category was chosen. */
-data class PhotoItemChoice(val normalizedName: String, val gtin: String?, val categoryKey: String, val categorySource: String?)
+data class PhotoItemChoice(val normalizedName: String, val gtin: String?, val categoryKey: String, val categorySource: String?, val receiptId: Long = 0)
 
 @Dao
 interface ProductDao {
-    @Query("SELECT * FROM products WHERE gtin = :gtin AND source = :source ORDER BY updatedAt DESC LIMIT 1")
-    suspend fun byGtin(gtin: String, source: String): ProductEntity?
+    /** [place]: kind of place the answer is for ("" = a shop); see [ProductEntity.place]. */
+    @Query("SELECT * FROM products WHERE gtin = :gtin AND source = :source AND place = :place ORDER BY updatedAt DESC LIMIT 1")
+    suspend fun byGtin(gtin: String, source: String, place: String = ""): ProductEntity?
 
-    @Query("SELECT * FROM products WHERE normalizedName = :name AND source = :source ORDER BY updatedAt DESC LIMIT 1")
-    suspend fun byName(name: String, source: String): ProductEntity?
+    @Query("SELECT * FROM products WHERE normalizedName = :name AND source = :source AND place = :place ORDER BY updatedAt DESC LIMIT 1")
+    suspend fun byName(name: String, source: String, place: String = ""): ProductEntity?
 
     @Insert
     suspend fun insert(product: ProductEntity): Long
@@ -48,7 +49,7 @@ interface ProductDao {
      * names I typed myself (manual expenses, card payments), which can be personal.
      */
     @Query(
-        "SELECT i.normalizedName AS normalizedName, i.gtin AS gtin, c.stableKey AS categoryKey " +
+        "SELECT i.normalizedName AS normalizedName, i.gtin AS gtin, c.stableKey AS categoryKey, r.id AS receiptId " +
             "FROM items i JOIN categories c ON c.id = i.categoryId JOIN receipts r ON r.id = i.receiptId " +
             "WHERE i.id = :itemId AND (r.status IN ('FETCHED', 'RECOGNIZED') OR (r.status = 'MANUAL' AND r.source IN ('CAMERA', 'GALLERY')))",
     )
@@ -57,7 +58,7 @@ interface ProductDao {
     /** Items of receipts read off a photo that have a category (once, to share what was set before this was shared). */
     @Query(
         "SELECT i.normalizedName AS normalizedName, i.gtin AS gtin, COALESCE(c.stableKey, p.stableKey) AS categoryKey, " +
-            "i.categorySource AS categorySource " +
+            "i.categorySource AS categorySource, r.id AS receiptId " +
             "FROM items i JOIN receipts r ON r.id = i.receiptId JOIN categories c ON c.id = i.categoryId " +
             "LEFT JOIN categories p ON p.id = c.parentId " +
             "WHERE r.source IN ('CAMERA', 'GALLERY') AND r.status IN ('RECOGNIZED', 'MANUAL') AND r.deletedAt IS NULL " +

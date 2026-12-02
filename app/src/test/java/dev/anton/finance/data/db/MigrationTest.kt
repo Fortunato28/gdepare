@@ -322,9 +322,28 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate16To17_placeOfAiAnswers() {
+        helper.createDatabase(dbName, 16).apply {
+            execSQL("INSERT INTO products (normalizedName, source, categoryKey, updatedAt) VALUES ('coca cola zero 0.25', 'AI', 'cafes_restaurants.drinks', 1)")
+            execSQL("INSERT INTO products (normalizedName, source, categoryKey, updatedAt) VALUES ('espresso', 'AI', 'cafes_restaurants.coffee', 1)")
+            execSQL("INSERT INTO products (normalizedName, source, categoryKey, updatedAt) VALUES ('dukat mleko', 'AI', 'groceries.dairy_eggs', 1)")
+            execSQL("INSERT INTO products (normalizedName, source, categoryKey, updatedAt) VALUES ('x', 'CATALOG', 'cafes_restaurants.drinks', 1)")
+            execSQL("INSERT INTO catalog_outbox (normalizedName, categoryKey, origin, createdAt) VALUES ('kafa', 'groceries.coffee_tea', 'ai', 1)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(dbName, 17, true)
+        db.query("SELECT normalizedName, place FROM products ORDER BY id").use { c ->
+            val got = buildList { while (c.moveToNext()) add(c.getString(0) to c.getString(1)) }
+            assertEquals(listOf("coca cola zero 0.25" to "restaurant", "espresso" to "cafe", "dukat mleko" to "", "x" to ""), got)
+        }
+        db.query("SELECT place FROM catalog_outbox").use { it.moveToFirst(); assertEquals("", it.getString(0)) }
+        db.close()
+    }
+
+    @Test
     fun migrateAll1ToLatest() {
         helper.createDatabase(dbName, 1).close()
-        helper.runMigrationsAndValidate(dbName, 16, true, *ALL_MIGRATIONS).close()
+        helper.runMigrationsAndValidate(dbName, 17, true, *ALL_MIGRATIONS).close()
     }
 
     @Test

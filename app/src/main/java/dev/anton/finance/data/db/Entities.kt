@@ -421,6 +421,12 @@ data class ProductEntity(
     val productName: String? = null,
     val payload: String? = null,
     val updatedAt: Long,
+    /**
+     * Kind of place the answer is for, when it depends on it ([dev.anton.finance.autocat.ShopKind.place]):
+     * "restaurant", "cafe", ... A cola is a restaurant drink in a restaurant and groceries in a shop.
+     * "" = an ordinary shop (and every answer that doesn't depend on the place).
+     */
+    @ColumnInfo(defaultValue = "") val place: String = "",
 )
 
 /** My corrections (and AI answers) waiting to be sent to the shared catalog's collector. */
@@ -433,4 +439,6 @@ data class CatalogOutboxEntity(
     /** manual | ai */
     val origin: String,
     val createdAt: Long,
+    /** Kind of place it was bought at ("" = a shop), as in [ProductEntity.place]. */
+    @ColumnInfo(defaultValue = "") val place: String = "",
 )

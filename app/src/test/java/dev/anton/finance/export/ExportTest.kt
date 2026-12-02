@@ -57,7 +57,7 @@ class ExporterTest {
         val photosDir = File(context.filesDir, "receipts").apply { mkdirs() }
         val photos = (1..3).map { i -> File(photosDir, "p$i.jpg").apply { writeBytes(Random(i).nextBytes(50_000)) } }
 
-        val exporter = Exporter(context, { room.openHelper }, schemaVersion = 16)
+        val exporter = Exporter(context, { room.openHelper }, schemaVersion = 17)
         assertEquals(3, exporter.estimate().first)
         exporter.create()
         val state = exporter.state.value
@@ -70,7 +70,7 @@ class ExporterTest {
             val names = z.entries().toList().map { it.name }.toSet()
             assertEquals(setOf("export.json", "README.txt", "finance.db", "receipts/p1.jpg", "receipts/p2.jpg", "receipts/p3.jpg"), names)
             photos.forEach { assertArrayEquals(it.readBytes(), z.getInputStream(z.getEntry("receipts/${it.name}")).readBytes()) }
-            assertTrue(z.getInputStream(z.getEntry("export.json")).readBytes().decodeToString().contains("\"schemaVersion\": 16"))
+            assertTrue(z.getInputStream(z.getEntry("export.json")).readBytes().decodeToString().contains("\"schemaVersion\": 17"))
             File(out, "finance.db").outputStream().use { o -> z.getInputStream(z.getEntry("finance.db")).copyTo(o) }
         }
         val copy = SQLiteDatabase.openDatabase(File(out, "finance.db").path, null, SQLiteDatabase.OPEN_READONLY)
@@ -78,7 +78,7 @@ class ExporterTest {
             c.rawQuery("PRAGMA integrity_check", null).use { it.moveToFirst(); assertEquals("ok", it.getString(0)) }
             c.rawQuery("SELECT COUNT(*) FROM categories", null).use { it.moveToFirst(); assertEquals(categories, it.getInt(0)) }
             c.rawQuery("SELECT name FROM categories WHERE id = 1", null).use { it.moveToFirst(); assertEquals("Exported ✓", it.getString(0)) }
-            assertEquals(16, c.version)
+            assertEquals(17, c.version)
         }
         // The snapshot is not left lying around, only the zip.
         assertEquals(listOf(zip.name), File(context.cacheDir, "exports").list()!!.toList())

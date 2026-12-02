@@ -71,5 +71,23 @@ class Migration13To14 : androidx.room.migration.AutoMigrationSpec {
     override fun onPostMigrate(db: SupportSQLiteDatabase) = Seed.applyV14(db)
 }
 
+/**
+ * v16 -> v17 data step: AI answers given for a product bought at a restaurant, cafe or bar (they were
+ * kept by name only) get that kind of place, so they are not used for the same product in a shop.
+ */
+class Migration16To17 : androidx.room.migration.AutoMigrationSpec {
+    override fun onPostMigrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "UPDATE products SET place = CASE " +
+                "WHEN categoryKey = 'cafes_restaurants.fast_food' THEN 'fast_food' " +
+                "WHEN categoryKey = 'cafes_restaurants.coffee' THEN 'cafe' " +
+                "WHEN categoryKey = 'cafes_restaurants.food_delivery' THEN 'delivery' " +
+                "WHEN categoryKey LIKE 'entertainment.bars%' THEN 'bar' " +
+                "ELSE 'restaurant' END " +
+                "WHERE source = 'AI' AND (categoryKey LIKE 'cafes_restaurants.%' OR categoryKey LIKE 'entertainment.bars%')",
+        )
+    }
+}
+
 /** Manual migrations; 2->3 and 3->4 are AutoMigrations declared on the database. */
 val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_4_5, MIGRATION_5_6)

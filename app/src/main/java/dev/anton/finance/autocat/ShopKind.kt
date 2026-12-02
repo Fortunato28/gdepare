@@ -42,6 +42,16 @@ enum class ShopKind(val hint: String) {
             """(?iu)\b(coca|cola|pepsi|sprite|fanta|schweppes|tonic|tonik|voda|water|rosa|knjaz|sok|juice|limunad|lemonad|cedevita|guarana|red ?bull|ice ?tea|ledeni|čaj|caj|tea|pivo|beer|lager|jelen|lav|zaječarsk|nik[sš]i[cć]|heineken|tuborg|vino|wine|prosecco|spritz|aperol|negroni|mojito|koktel|cocktail|margarita|rakij|šljivovic|sljivovic|gin|vodka|whisk|viski|rum|tequila|j[aä]ger|liker|campari|martini|shot)""",
         )
 
+        /**
+         * The kind of place as kept with catalog entries and AI answers whose category depends on it:
+         * "restaurant", "fast_food", "cafe", "delivery", "bar"; "" for a shop (a pharmacy too: there the
+         * product decides).
+         */
+        fun place(kind: ShopKind?): String = when (kind) {
+            null, PHARMACY -> ""
+            else -> kind.name.lowercase()
+        }
+
         fun isCoffee(name: String) = coffeeWords.containsMatchIn(MerchantCategories.normalize(name))
 
         fun isDrink(name: String): Boolean {

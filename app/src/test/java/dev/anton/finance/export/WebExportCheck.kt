@@ -22,7 +22,7 @@ class WebExportCheck {
         val zip = System.getenv("GDEPARE_WEB_EXPORT")?.let(::File)
         assumeTrue(zip != null && zip.isFile)
         val ctx = ApplicationProvider.getApplicationContext<Context>()
-        val r = Restorer(ctx, currentSchema = 16) { 0 }
+        val r = Restorer(ctx, currentSchema = 17) { 0 }
         r.stage(zip!!.length()) { zip.inputStream() }
         val s = r.state.value
         assertTrue("state: $s", s is RestoreState.Ready)
@@ -59,7 +59,7 @@ class AndroidExportFixture {
         android.graphics.Bitmap.createBitmap(40, 60, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.WHITE) }
             .compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, photo.outputStream())
         w.execSQL("INSERT INTO receipt_photos (receiptId, relativePath, takenAt, position) VALUES (1, 'receipts/1_test.jpg', $at, 0)")
-        val exporter = Exporter(ctx, { room.openHelper }, schemaVersion = 16)
+        val exporter = Exporter(ctx, { room.openHelper }, schemaVersion = 17)
         exporter.create()
         (exporter.state.value as ExportState.Ready).file.copyTo(out!!, overwrite = true)
         room.close()

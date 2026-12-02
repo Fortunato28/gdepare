@@ -21,7 +21,7 @@ class FinanceApp : Application() {
             runCatching { dev.anton.finance.data.db.Seed.ensureLaterStarters(container.database.openHelper.writableDatabase) }
             container.startersReady.complete(Unit)
             runCatching { container.autoCategorizer.run() }
-            runCatching { container.sharedCatalog.sharePhotoReceiptsOnce(); container.sharedCatalog.sendQueued() }
+            runCatching { container.sharedCatalog.sharePhotoReceiptsOnce(container.autoCategorizer::placeOf); container.sharedCatalog.sendQueued() }
         }
         dev.anton.finance.news.NewsWorker.schedule(androidx.work.WorkManager.getInstance(this))
         container.appScope.launch { runCatching { container.developerNews.refreshIfOld() } }

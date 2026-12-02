@@ -23,7 +23,7 @@ data class ItemToCategorize(
     /** Items on the receipt: a single one is often the whole purchase named after the shop. */
     val itemCount: Int = 1,
     val receiptId: Long = 0,
-    /** From a receipt downloaded from the tax office: its name is a real product name, fine to share. */
+    /** From a printed receipt (tax office or photo): its name is a real product name, fine to share. */
     val fiscal: Boolean = false,
 )
 
@@ -131,7 +131,7 @@ interface CategorizeDao {
     @Query(
         "SELECT i.id, i.name, i.normalizedName, i.gtin, " +
             "(SELECT COUNT(*) FROM items x WHERE x.receiptId = i.receiptId) AS itemCount, i.receiptId, " +
-            "(r.status = 'FETCHED') AS fiscal " +
+            "(r.status IN ('FETCHED', 'RECOGNIZED') OR (r.status = 'MANUAL' AND r.source IN ('CAMERA', 'GALLERY'))) AS fiscal " +
             "FROM items i JOIN receipts r ON r.id = i.receiptId " +
             "WHERE i.categoryId IS NULL AND r.deletedAt IS NULL",
     )
@@ -208,7 +208,7 @@ interface CategorizeDao {
             "FROM category_rules cr JOIN categories c ON c.id = cr.categoryId LEFT JOIN categories p ON p.id = c.parentId " +
             "WHERE cr.pattern NOT LIKE 'wallet:%' AND c.archived = 0 AND COALESCE(c.stableKey, p.stableKey) IS NOT NULL " +
             "AND EXISTS (SELECT 1 FROM items i JOIN receipts r ON r.id = i.receiptId " +
-            "WHERE i.normalizedName = cr.pattern AND r.status = 'FETCHED') " +
+            "WHERE i.normalizedName = cr.pattern AND (r.status IN ('FETCHED', 'RECOGNIZED') OR (r.status = 'MANUAL' AND r.source IN ('CAMERA', 'GALLERY')))) " +
             "ORDER BY cr.createdAt DESC, cr.id DESC LIMIT :limit",
     )
     suspend fun correctionExamples(limit: Int): List<CorrectionExample>

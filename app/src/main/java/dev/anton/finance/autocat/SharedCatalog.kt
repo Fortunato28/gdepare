@@ -54,6 +54,18 @@ class SharedCatalog(
         products.queue(CatalogOutboxEntity(normalizedName = normalizedName, gtin = gtin, categoryKey = categoryKey, origin = origin, createdAt = now()))
     }
 
+    /**
+     * Once: categories already set on receipts read off a photo (they were not shared before) go to the
+     * outbox: mine as corrections, automatic ones as AI answers.
+     */
+    suspend fun sharePhotoReceiptsOnce() {
+        if (!share || prefs.getBoolean("photo_shared", false)) return
+        products.photoItemChoices().distinctBy { it.normalizedName }.forEach {
+            queue(it.normalizedName, it.gtin, it.categoryKey, if (it.categorySource == "AUTO") "ai" else "manual")
+        }
+        prefs.edit().putBoolean("photo_shared", true).apply()
+    }
+
     /** Download the catalog if the copy on the phone is older than a day. Blocking; call off the main thread. */
     suspend fun refreshIfOld() {
         if (now() - prefs.getLong("fetchedAt", 0) < DAY) return

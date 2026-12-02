@@ -6,6 +6,9 @@ import androidx.room.Query
 
 data class ShareableItem(val normalizedName: String?, val gtin: String?, val categoryKey: String?)
 
+/** A categorised item of a receipt read off a photo, with how its category was chosen. */
+data class PhotoItemChoice(val normalizedName: String, val gtin: String?, val categoryKey: String, val categorySource: String?)
+
 @Dao
 interface ProductDao {
     @Query("SELECT * FROM products WHERE gtin = :gtin AND source = :source ORDER BY updatedAt DESC LIMIT 1")
@@ -41,15 +44,26 @@ interface ProductDao {
 
     /**
      * For sharing a manual correction: name, barcode and stable key of the item's category. Only items
-     * of receipts downloaded from the tax office (real product names): never names I typed myself
-     * (manual expenses, card payments), which can be personal.
+     * of printed receipts: downloaded from the tax office or read off a photo (real product names). Never
+     * names I typed myself (manual expenses, card payments), which can be personal.
      */
     @Query(
         "SELECT i.normalizedName AS normalizedName, i.gtin AS gtin, c.stableKey AS categoryKey " +
             "FROM items i JOIN categories c ON c.id = i.categoryId JOIN receipts r ON r.id = i.receiptId " +
-            "WHERE i.id = :itemId AND r.status = 'FETCHED'",
+            "WHERE i.id = :itemId AND (r.status IN ('FETCHED', 'RECOGNIZED') OR (r.status = 'MANUAL' AND r.source IN ('CAMERA', 'GALLERY')))",
     )
     suspend fun shareableItem(itemId: Long): ShareableItem?
+
+    /** Items of receipts read off a photo that have a category (once, to share what was set before this was shared). */
+    @Query(
+        "SELECT i.normalizedName AS normalizedName, i.gtin AS gtin, COALESCE(c.stableKey, p.stableKey) AS categoryKey, " +
+            "i.categorySource AS categorySource " +
+            "FROM items i JOIN receipts r ON r.id = i.receiptId JOIN categories c ON c.id = i.categoryId " +
+            "LEFT JOIN categories p ON p.id = c.parentId " +
+            "WHERE r.source IN ('CAMERA', 'GALLERY') AND r.status IN ('RECOGNIZED', 'MANUAL') AND r.deletedAt IS NULL " +
+            "AND i.normalizedName IS NOT NULL AND COALESCE(c.stableKey, p.stableKey) IS NOT NULL",
+    )
+    suspend fun photoItemChoices(): List<PhotoItemChoice>
 
     @Query("SELECT stableKey FROM categories WHERE id = :categoryId")
     suspend fun keyOf(categoryId: Long): String?

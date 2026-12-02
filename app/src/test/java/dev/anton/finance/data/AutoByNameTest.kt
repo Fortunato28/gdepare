@@ -36,6 +36,15 @@ class AutoByNameTest {
         assertNull(item.categoryId)
         db.categorizeDao().setAuto(item.id, dao.categoryByKey("gifts")!!)
         assertNull(db.productDao().shareableItem(item.id))
+
+        // A receipt read off a photo has real product names: shared, before and after I confirm it.
+        val w = db.openHelper.writableDatabase
+        w.execSQL("INSERT INTO receipts (id, source, type, status, currency, createdAt) VALUES (90, 'CAMERA', 'SALE', 'RECOGNIZED', 'RSD', 0)")
+        w.execSQL("INSERT INTO items (id, receiptId, position, name, normalizedName, quantity, unitPrice, totalAmount, categoryId) " +
+            "VALUES (90, 90, 0, 'Stark smoki 50g', 'stark smoki 50g', 1000, 100, 100, ${dao.categoryByKey("groceries")})")
+        assertEquals("stark smoki 50g", db.productDao().shareableItem(90)?.normalizedName)
+        w.execSQL("UPDATE receipts SET status = 'MANUAL' WHERE id = 90")
+        assertEquals("groceries", db.productDao().shareableItem(90)?.categoryKey)
         db.close()
     }
 }

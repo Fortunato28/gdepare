@@ -152,8 +152,12 @@ object StatsCalculator {
             }
         }.sortedByDescending { it.amount }
 
-        val byItem = rows.filter { it.src.normalizedName != null && !it.src.normalizedName.startsWith("wallet:") }
-            .groupBy { it.src.normalizedName!! }
+        // Every expense counts, typed by hand too (rent, a 200 EUR fee): its name is what was bought.
+        // Receipt items group by their normalised name; the rest by the name as written, case ignored.
+        val byItem = rows.groupBy { r ->
+            r.src.normalizedName?.takeUnless { it.startsWith("wallet:") }
+                ?: r.src.name.trim().lowercase().replace(Regex("\\s+"), " ")
+        }.filterKeys { it.isNotEmpty() }
         val topItems = byItem.map { (_, rs) ->
             val sorted = rs.sortedBy { it.src.at }
             val change = if (sorted.size >= 2 && sorted.first().unitPrice > 0) {
@@ -163,7 +167,7 @@ object StatsCalculator {
             }
             val cat = sorted.last().src.categoryId?.let { catById[it] }
             TopItem(
-                sorted.last().src.name, rs.map { it.src.receiptId }.distinct().size, rs.sumOf { it.amount }, change,
+                sorted.last().src.name.trim(), rs.map { it.src.receiptId }.distinct().size, rs.sumOf { it.amount }, change,
                 cat?.icon, cat?.color,
             )
         }

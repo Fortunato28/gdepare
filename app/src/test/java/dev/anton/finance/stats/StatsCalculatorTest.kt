@@ -89,6 +89,13 @@ class StatsCalculatorTest {
         val milk = s.topByCount.single()
         assertEquals(2, milk.count)
         assertEquals(10, milk.priceChangePct)
+        // Typed by hand (no normalised name): counted too, by the name as written.
+        val manual = StatItemRow(
+            99, Time.toEpochMillis(nov.withDayOfMonth(3), LocalTime.NOON), "Bank fee ", null, 1000, 200_00, 200_00,
+            null, 1, "EUR", ReceiptType.SALE, ReceiptSource.MANUAL, null, null, "Bank fee", null, null,
+        )
+        val withManual = StatsCalculator.compute(rows + manual, Period.of(PeriodKind.MONTH, nov), "RSD", conv, cats, emptyList(), emptyList(), today = today)
+        assertEquals("Bank fee", withManual.topByAmount.first().name)
         // 21,000 spent in the first 15 of 30 days -> on pace for 42,000
         assertEquals(42_000L, s.forecast)
         assertEquals(2_200_00L, s.subscriptionsMonthly)

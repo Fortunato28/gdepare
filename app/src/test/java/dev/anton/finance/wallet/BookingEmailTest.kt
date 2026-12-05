@@ -210,4 +210,14 @@ Podaci u vezi sa tvojom porudžbinom su prilogu imejla."""
         assertNull(repo.onAppNotification("com.google.android.gm", at, "Wolt", wolt.replace("0a1b", "9999")))
         settings.readWoltEmails = true
     }
+
+    @Test
+    fun walletNotificationSeenAgainOnReconnect() = runBlocking {
+        val at = 1_796_415_540_061L
+        // Missed while the listener was unbound, still on screen when it reconnects: stored once.
+        assertTrue(repo.onNotification(WalletRepository.WALLET_PACKAGE, at, "Wolt doo", "RSD 2,217.10 with TBC CARD ••4821", null, "w9", catchUp = true))
+        assertFalse(repo.onNotification(WalletRepository.WALLET_PACKAGE, at, "Wolt doo", "RSD 2,217.10 with TBC CARD ••4821", null, "w9", catchUp = true))
+        assertEquals("1", query("SELECT COUNT(*) FROM wallet_payments")[0])
+        assertEquals(221_710L, db.walletDao().observeAll().first().single().amount)
+    }
 }

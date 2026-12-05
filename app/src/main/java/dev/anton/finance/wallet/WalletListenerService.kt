@@ -1,6 +1,8 @@
 package dev.anton.finance.wallet
 
 import android.app.Notification
+import android.content.ComponentName
+import android.content.Context
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
@@ -14,16 +16,30 @@ import kotlinx.coroutines.launch
 class WalletListenerService : NotificationListenerService() {
     override fun onListenerConnected() {
         instance = this
-        // Payment emails that arrived while GdePare wasn't listening (after an update or a restart).
-        runCatching { activeNotifications }.getOrNull()?.forEach { if (it.packageName in AppPayments.packages) onAppNotification(it) }
+        Log.i(TAG, "Listener connected")
+        // Payments and emails that came while GdePare wasn't listening (after an update, a restart or
+        // Android unbinding the listener) and are still on screen.
+        runCatching { activeNotifications }.getOrNull()?.forEach {
+            if (it.packageName in AppPayments.packages) onAppNotification(it)
+            else onWalletNotification(it, catchUp = true)
+        }
     }
 
     override fun onListenerDisconnected() {
         if (instance === this) instance = null
+        Log.w(TAG, "Listener disconnected")
+        // Android (Samsung especially) may unbind the listener and not bind it again by itself; then no
+        // notification reaches GdePare though its access is on. Ask to be bound again.
+        rebind(this)
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName in AppPayments.packages) return onAppNotification(sbn)
+        onWalletNotification(sbn, catchUp = false)
+    }
+
+    /** [catchUp]: seen again on reconnecting; skipped if it is already stored. */
+    private fun onWalletNotification(sbn: StatusBarNotification, catchUp: Boolean) {
         if (!WalletRepository.isWallet(sbn)) return
         if (!(application as FinanceApp).container.appSettings.readWallet) return
         val n = sbn.notification
@@ -37,7 +53,7 @@ class WalletListenerService : NotificationListenerService() {
         container.appScope.launch {
             try {
                 // Closing (if any) happens inside, only after the payment is safely stored.
-                container.walletRepository.onNotification(sbn.packageName, sbn.postTime, title, text, bigText, key)
+                container.walletRepository.onNotification(sbn.packageName, sbn.postTime, title, text, bigText, key, catchUp)
             } catch (e: Exception) {
                 Log.e(TAG, "Could not save Wallet notification", e)
             }
@@ -74,6 +90,22 @@ class WalletListenerService : NotificationListenerService() {
         /** Closes a notification by key if the listener is connected; otherwise does nothing. */
         fun close(key: String) {
             runCatching { instance?.cancelNotification(key) }
+        }
+
+        fun rebind(context: Context) {
+            runCatching { requestRebind(ComponentName(context, WalletListenerService::class.java)) }
+                .onFailure { Log.w(TAG, "Could not ask to rebind the listener", it) }
+        }
+
+        /**
+         * On every start of the app (and so after each periodic worker): access is on but the listener is
+         * not connected -> ask Android to bind it again. Without this a dropped listener stays dropped.
+         */
+        fun ensureConnected(context: Context) {
+            if (instance == null && hasNotificationAccess(context)) {
+                Log.i(TAG, "Listener not connected, asking to rebind")
+                rebind(context)
+            }
         }
     }
 }

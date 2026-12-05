@@ -41,10 +41,13 @@ class WalletRepository(
         text: String?,
         bigText: String?,
         notificationKey: String? = null,
+        catchUp: Boolean = false,
     ): Boolean {
         val parsed = WalletNotificationParser.parse(title, bigText ?: text)
             ?: WalletNotificationParser.parse(title, text)
             ?: return false
+        // Seen again when the listener reconnects: already stored.
+        if (catchUp && notificationKey != null && dao.seen(notificationKey, postedAt)) return false
         // Google Wallet re-posts the same notification (often with a nicer merchant name): same payment.
         if (notificationKey != null && parsed.amount != null && parsed.currency != null) {
             dao.sameTransaction(notificationKey, parsed.amount, parsed.currency, postedAt)?.let { original ->

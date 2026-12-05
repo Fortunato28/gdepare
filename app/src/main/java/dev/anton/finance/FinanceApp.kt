@@ -14,6 +14,8 @@ class FinanceApp : Application() {
         dev.anton.finance.export.Restorer.applyPending(this)
         container = AppContainer(this)
         container.enqueuePendingDownloads()
+        // Started a few seconds later: right at process start Android may be binding the listener itself.
+        android.os.Handler(mainLooper).postDelayed({ dev.anton.finance.wallet.WalletListenerService.ensureConnected(this) }, 5_000)
         container.ratesScheduler.schedule()
         // Products without a category (also the old ones) get a guess; cheap, runs on every start.
         container.appScope.launch {

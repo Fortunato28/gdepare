@@ -77,6 +77,9 @@ interface WalletDao {
     )
     suspend fun sameTransaction(key: String, amount: Long, currency: String, at: Long): WalletPaymentEntity?
 
+    @Query("SELECT EXISTS(SELECT 1 FROM wallet_payments WHERE notificationKey = :key AND postedAt = :at)")
+    suspend fun seen(key: String, at: Long): Boolean
+
     @Query("SELECT * FROM wallet_payments WHERE notificationKey IS NOT NULL AND amount IS NOT NULL AND status != 'DUPLICATE' ORDER BY postedAt, id")
     suspend fun paymentsWithKeys(): List<WalletPaymentEntity>
 

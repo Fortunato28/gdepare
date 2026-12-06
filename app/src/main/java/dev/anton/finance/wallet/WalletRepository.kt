@@ -1,6 +1,7 @@
 package dev.anton.finance.wallet
 
 import android.service.notification.StatusBarNotification
+import dev.anton.finance.data.db.ReceiptBrief
 import dev.anton.finance.data.db.CategorySource
 import dev.anton.finance.data.db.ItemEntity
 import dev.anton.finance.data.db.PaymentStatus
@@ -83,7 +84,10 @@ class WalletRepository(
         if (id > 0) {
             val matchedReceipt = dao.match(id)
             val matched = matchedReceipt != null
-            if (matchedReceipt != null) onLinked(matchedReceipt, parsed.card)
+            if (matchedReceipt != null) {
+                onLinked(matchedReceipt, parsed.card)
+                notifyIfUnusual(id)
+            }
             if (!matched) dao.payment(id)?.let { reminders.show(it) }
             // Close the Wallet notification: always (if set), or because the receipt is already here.
             if (notificationKey != null && (settings.closeWalletAlways || (matched && settings.closeWalletWhenMatched))) {
@@ -190,15 +194,31 @@ class WalletRepository(
 
     /** After a receipt was downloaded or added: link waiting payments and clear their reminders. */
     suspend fun matchAll() {
-        dao.matchAll().forEach { done(it) }
+        dao.matchAll().forEach { done(it, automatic = true) }
     }
 
     /** Payment has its receipt: our reminder goes away, and the Wallet one too if so set. */
-    private suspend fun done(paymentId: Long) {
+    private suspend fun done(paymentId: Long, automatic: Boolean = false) {
         reminders.cancel(paymentId)
         val p = dao.payment(paymentId) ?: return
         p.receiptId?.let { onLinked(it, p.card) }
         if (settings.closeWalletWhenMatched) p.notificationKey?.let(closeNotification)
+        if (automatic) notifyIfUnusual(paymentId)
+    }
+
+    /**
+     * Linked by itself, but not the plain way (same amount, minutes apart): the card paid only part of the
+     * receipt (the rest in credits or a voucher), or the receipt came long after the payment (delivery).
+     * Tells me, so a wrong link can be noticed.
+     */
+    private suspend fun notifyIfUnusual(paymentId: Long) {
+        val p = dao.payment(paymentId) ?: return
+        val receiptId = p.receiptId ?: return
+        val amount = p.amount ?: return
+        val r = dao.receiptBrief(receiptId) ?: return
+        val unusual = unusualLink(amount, p.postedAt, r) ?: return
+        val name = dev.anton.finance.util.ShopNames.clean(r.storeName) ?: r.note ?: p.merchant ?: p.title.orEmpty()
+        reminders.showUnusualLink(receiptId, name, unusual)
     }
 
     data class NoReceiptResult(val receiptId: Long, val categoryName: String, val amount: Long, val currency: String)
@@ -273,4 +293,24 @@ class WalletRepository(
 
         fun isWallet(sbn: StatusBarNotification) = sbn.packageName == WALLET_PACKAGE
     }
+}
+
+/** How a link of a card payment to a receipt was not the plain one. */
+data class UnusualLink(
+    val card: Long,
+    /** Paid otherwise (Wolt credits, a voucher); 0 if the card paid all of it. */
+    val rest: Long,
+    val total: Long,
+    val currency: String,
+    /** Minutes between the payment and the receipt, if more than the usual match window. */
+    val minutesApart: Long?,
+)
+
+fun unusualLink(cardAmount: Long, paidAt: Long, r: ReceiptBrief): UnusualLink? {
+    val total = r.totalAmount ?: return null
+    val rest = (total - cardAmount).coerceAtLeast(0)
+    val apart = kotlin.math.abs(r.at - paidAt)
+    val minutes = (apart / 60_000).takeIf { apart > dev.anton.finance.data.db.WalletDao.MATCH_WINDOW_MS }
+    if (rest == 0L && minutes == null) return null
+    return UnusualLink(cardAmount, rest, total, r.currency, minutes)
 }

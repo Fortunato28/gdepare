@@ -115,6 +115,11 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(KEY_READ_WOLT, true)
         set(v) = prefs.edit().putBoolean(KEY_READ_WOLT, v).apply()
 
+    /** Notification when a card payment was linked to its receipt in an unusual way (part paid otherwise, hours apart). */
+    var notifyUnusualLink: Boolean
+        get() = prefs.getBoolean(KEY_NOTIFY_UNUSUAL, true)
+        set(v) = prefs.edit().putBoolean(KEY_NOTIFY_UNUSUAL, v).apply()
+
     /** Notification when an expense was added from another app's notification (an email, AnyGo...). */
     var notifyEmailAdded: Boolean
         get() = prefs.getBoolean(KEY_NOTIFY_EMAIL, true)
@@ -127,6 +132,7 @@ class AppSettings(context: Context) {
         const val KEY_READ_WOLT = "read_wolt_emails"
         const val KEY_READ_BOOKING = "read_booking_emails"
         const val KEY_NOTIFY_EMAIL = "notify_email_added"
+        const val KEY_NOTIFY_UNUSUAL = "notify_unusual_link"
         const val KEY_FEEDBACK_MONTH = "feedback_month"
         const val KEY_FEEDBACK_COUNT = "feedback_count"
         const val KEY_PRIVACY = "privacy_mode"

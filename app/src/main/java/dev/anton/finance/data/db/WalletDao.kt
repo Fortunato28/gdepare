@@ -66,6 +66,15 @@ interface WalletDao {
     )
     suspend fun fiscalCandidates(currency: String, at: Long, afterMs: Long = AFTER_PAYMENT_WINDOW_MS): List<FiscalCandidate>
 
+    /** What a linked receipt looks like next to its card payment (to tell an unusual link). */
+    @Query(
+        """
+        SELECT r.totalAmount, COALESCE(r.issuedAt, r.createdAt) AS at, r.currency, s.name AS storeName, r.note
+        FROM receipts r LEFT JOIN stores s ON s.id = r.storeId WHERE r.id = :id
+        """,
+    )
+    suspend fun receiptBrief(id: Long): ReceiptBrief?
+
     @Query("SELECT id FROM wallet_payments WHERE status = 'UNMATCHED' AND amount IS NOT NULL ORDER BY postedAt")
     suspend fun unmatchedIds(): List<Long>
 
@@ -214,3 +223,5 @@ data class FiscalCandidate(
     val merchantName: String?,
     val body: String?,
 )
+
+data class ReceiptBrief(val totalAmount: Long?, val at: Long, val currency: String, val storeName: String?, val note: String?)

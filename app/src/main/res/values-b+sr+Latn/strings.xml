@@ -580,4 +580,11 @@
     <string name="history_added_recurring">dodato kao redovno</string>
     <string name="history_news_item">poruka od programera</string>
     <string name="history_news_new">nova poruka od programera</string>
+    <string name="notify_unusual_link">Plaćanje karticom povezano na neobičan način</string>
+    <string name="unusual_link_title">Plaćanje karticom povezano: %1$s</string>
+    <string name="unusual_link_split">Karticom %1$s + %2$s plaćeno drugačije (krediti, vaučer). Ukupno na računu %3$s.</string>
+    <string name="unusual_link_late">Između plaćanja karticom i računa je %1$s (dostava?).</string>
+    <string name="unusual_link_check">Dodirnite da proverite da li je to pravi račun.</string>
+    <string name="hours_minutes">%1$d č %2$d min</string>
+    <string name="minutes_short">%1$d min</string>
 </resources>

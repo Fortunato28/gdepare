@@ -50,6 +50,7 @@ fun NotificationsScreen(settings: AppSettings, onBack: () -> Unit) {
     var noReceipt by remember { mutableStateOf(settings.notifyNoReceiptAdded) }
     var recurring by remember { mutableStateOf(settings.notifyRecurring) }
     var email by remember { mutableStateOf(settings.notifyEmailAdded) }
+    var unusual by remember { mutableStateOf(settings.notifyUnusualLink) }
     var news by remember { mutableStateOf(settings.notifyNews) }
 
     Scaffold(
@@ -81,6 +82,7 @@ fun NotificationsScreen(settings: AppSettings, onBack: () -> Unit) {
             Toggle(stringResource(R.string.notify_no_receipt), noReceipt) { noReceipt = it; settings.notifyNoReceiptAdded = it }
             Toggle(stringResource(R.string.notify_recurring), recurring) { recurring = it; settings.notifyRecurring = it }
             Toggle(stringResource(R.string.notify_email_added), email) { email = it; settings.notifyEmailAdded = it }
+            Toggle(stringResource(R.string.notify_unusual_link), unusual) { unusual = it; settings.notifyUnusualLink = it }
             Toggle(stringResource(R.string.notify_news), news) { news = it; settings.notifyNews = it }
         }
     }

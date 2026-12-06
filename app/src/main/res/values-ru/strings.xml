@@ -597,4 +597,11 @@
     <string name="history_added_recurring">добавлено как регулярная</string>
     <string name="history_news_item">сообщение от разработчика</string>
     <string name="history_news_new">новое сообщение от разработчика</string>
+    <string name="notify_unusual_link">Оплата картой привязана необычно</string>
+    <string name="unusual_link_title">Оплата картой привязана: %1$s</string>
+    <string name="unusual_link_split">Картой %1$s + %2$s оплачено иначе (кредиты, ваучер). Итог чека %3$s.</string>
+    <string name="unusual_link_late">Между оплатой картой и чеком %1$s (доставка?).</string>
+    <string name="unusual_link_check">Нажмите, чтобы проверить, тот ли это чек.</string>
+    <string name="hours_minutes">%1$d ч %2$d мин</string>
+    <string name="minutes_short">%1$d мин</string>
 </resources>

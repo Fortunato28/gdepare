@@ -151,6 +151,43 @@ class PaymentReminders(private val context: Context, private val settings: AppSe
         runCatching { NotificationManagerCompat.from(context).notify("app-payment", receiptId.toInt(), n) }
     }
 
+    /** A card payment linked to its receipt by itself in an unusual way (part paid otherwise, or hours apart). */
+    fun showUnusualLink(receiptId: Long, name: String, u: UnusualLink) {
+        if (!settings.notifyUnusualLink) return
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) return
+        ensureChannel()
+        val hidden = settings.privacyMode
+        fun money(v: Long) = if (hidden) "•••" else Money.format(v, u.currency)
+        val lines = listOfNotNull(
+            u.rest.takeIf { it > 0 }?.let { context.getString(R.string.unusual_link_split, money(u.card), money(it), money(u.total)) },
+            u.minutesApart?.let { m ->
+                val time = if (m >= 60) context.getString(R.string.hours_minutes, m / 60, m % 60) else context.getString(R.string.minutes_short, m)
+                context.getString(R.string.unusual_link_late, time)
+            },
+            context.getString(R.string.unusual_link_check),
+        )
+        val open = PendingIntent.getActivity(
+            context,
+            6_000_000 + receiptId.toInt(),
+            Intent(context, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_DESTINATION, MainActivity.DEST_RECEIPT_PREFIX + receiptId)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val n = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(0xFF006B58.toInt())
+            .setContentTitle(context.getString(R.string.unusual_link_title, name))
+            .setContentText(lines.first())
+            .setStyle(NotificationCompat.BigTextStyle().bigText(lines.joinToString("\n")))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        runCatching { NotificationManagerCompat.from(context).notify("unusual-link", receiptId.toInt(), n) }
+    }
+
     fun cancel(paymentId: Long) = NotificationManagerCompat.from(context).cancel(TAG, paymentId.toInt())
 
     private fun ensureChannel() {

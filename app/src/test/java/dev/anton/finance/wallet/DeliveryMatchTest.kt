@@ -109,4 +109,17 @@ class DeliveryMatchTest {
         // Only Wolt known: food delivery, as before.
         assertEquals(ShopKind.DELIVERY, ShopKind.of(ReceiptShopNames(3, null, null, "Wolt doo", "Zlatna ruka")))
     }
+
+    @Test
+    fun whatIsUnusualAboutALink() {
+        val brief = { total: Long, at: Long -> dev.anton.finance.data.db.ReceiptBrief(total, at, "RSD", "Wolt market", null) }
+        // Plain: same amount, minutes apart.
+        assertNull(unusualLink(120_000, at, brief(120_000, at + 5 * 60_000)))
+        // Wolt credits paid part, receipt 2 h 11 min later.
+        val u = unusualLink(379_075, at, brief(558_985, at + 131 * 60_000))!!
+        assertEquals(179_910L, u.rest)
+        assertEquals(131L, u.minutesApart)
+        // Only late (all by card).
+        assertEquals(0L, unusualLink(120_000, at, brief(120_000, at + 90 * 60_000))!!.rest)
+    }
 }

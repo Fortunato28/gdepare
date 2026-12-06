@@ -31,9 +31,21 @@ enum class ShopKind(val hint: String) {
          * From every name the shop is known by. The card payment's name usually says most
          * ("Pietra Pizzeria & Cocktail Bar" where the tax office only has "Pietra").
          */
-        fun of(names: ReceiptShopNames): ShopKind? =
-            listOf(names.payment, names.store, names.note, names.company)
-                .firstNotNullOfOrNull { n -> n?.let(MerchantCategories::guessName)?.let(byGuess::get) }
+        /**
+         * The first name the shop dictionary knows decides; a delivery service (Wolt, Glovo: the card
+         * payment's or the company's name) only when no other name is known. "Wolt market" is a grocery
+         * shop, a restaurant's receipt brought by Wolt is a restaurant's.
+         */
+        /** The shop dictionary knows one of the names (a shop, if [of] gives no kind): no need to ask the AI. */
+        fun known(names: ReceiptShopNames): Boolean =
+            listOf(names.payment, names.store, names.note, names.company).any { n -> n?.let(MerchantCategories::guessName) != null }
+
+        fun of(names: ReceiptShopNames): ShopKind? {
+            val guesses = listOf(names.payment, names.store, names.note, names.company)
+                .mapNotNull { n -> n?.let(MerchantCategories::guessName) }
+            val chosen = guesses.firstOrNull { byGuess[it] != DELIVERY } ?: guesses.firstOrNull()
+            return chosen?.let(byGuess::get)
+        }
 
         private val coffeeWords = Regex(
             """(?iu)\b(espres+o|kafa|kafe|coffee|cappuc+ino|kapu[cč]ino|latte|macchiato|makijato|americano|flat white|nescafe|turska kafa|domaća kafa)""",

@@ -117,7 +117,7 @@ class AppContainer(private val context: Context) {
             d.date?.let { dev.anton.finance.util.Time.toEpochMillis(it, d.time ?: java.time.LocalTime.NOON) },
             d.shop, database.accountDao().defaultId(), items,
         )
-        autoCategorizer.run()
+        appScope.launch { runCatching { autoCategorizer.run() } }
     }
     val photoCleaner by lazy { dev.anton.finance.storage.PhotoCleaner(database.photoDao(), photoStore) }
     val fetchScheduler by lazy { FetchScheduler(WorkManager.getInstance(context)) }
@@ -196,7 +196,8 @@ class AppContainer(private val context: Context) {
         onFetched = { receiptId ->
             accountRepository.assignAfterDownload(receiptId)
             walletRepository.matchAll()
-            autoCategorizer.run()
+            // Not in the download job: Android may stop it while the AI is still answering.
+            appScope.launch { runCatching { autoCategorizer.run() } }
         },
     )
 

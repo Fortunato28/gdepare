@@ -68,7 +68,8 @@ class AutoCategorizer(
             receiptIds.chunked(500).forEach { ids ->
                 dao.shopNames(ids).forEach { n ->
                     kinds[n.receiptId] = ShopKind.of(n)
-                    if (sendNames) {
+                    // Known to the dictionary ("Wolt market" is a grocery shop): the AI isn't asked about it.
+                    if (sendNames && !ShopKind.known(n)) {
                         listOf(n.payment, n.store, n.company).firstNotNullOfOrNull { dev.anton.finance.util.ShopNames.clean(it)?.takeIf(String::isNotBlank) }
                             ?.let { shopName[n.receiptId] = it }
                     }
@@ -89,6 +90,9 @@ class AutoCategorizer(
                     // a product-only guess like Groceries › Drinks is replaced.
                     val current = dao.stableKeyOf(item.categoryId).orEmpty()
                     if (current.startsWith("cafes_restaurants") || current.startsWith("entertainment")) continue
+                    // The AI already answered for this product at this kind of place: its answer stays.
+                    val asked = item.normalizedName?.let { products.byName(it, "AI", ShopKind.place(kind)) }
+                    if (asked?.categoryKey == current) continue
                     categoryFor(key)?.let { if (it != item.categoryId) { dao.replaceAuto(item.id, it); done++ } }
                 }
             }
@@ -188,6 +192,8 @@ class AutoCategorizer(
                         aiSettings.lastStatus = "OK: $asked product(s) asked"
                         aiSettings.pausedUntil = 0
                     } catch (e: Exception) {
+                        // Stopped from outside (the app or a job closing): not the AI's fault, no pause.
+                        if (e is kotlinx.coroutines.CancellationException) throw e
                         val pause = AiCategorizer.pauseAfter(e)
                         aiSettings.pausedUntil = now() + pause
                         val until = java.time.Instant.ofEpochMilli(now() + pause).atZone(dev.anton.finance.util.Time.ZONE)
@@ -241,6 +247,7 @@ class AutoCategorizer(
                 }
             }
         } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             aiSettings.pausedUntil = now() + AiCategorizer.pauseAfter(e)
             aiSettings.lastStatus = "Error: " + e.aiMessage()
         }

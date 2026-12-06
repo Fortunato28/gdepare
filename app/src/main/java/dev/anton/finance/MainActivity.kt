@@ -25,6 +25,14 @@ class MainActivity : ComponentActivity() {
         destination.value = intent.getStringExtra(EXTRA_DESTINATION)
     }
 
+    override fun onStart() {
+        super.onStart()
+        // Opening the app (also from the background): products still without a category get another try,
+        // e.g. after a run that was stopped halfway. Cheap when there is nothing to do.
+        val c = (application as FinanceApp).container
+        c.appScope.launch { c.startersReady.await(); runCatching { c.autoCategorizer.run() } }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Starter category names follow the app language (my own names stay).

@@ -120,6 +120,17 @@ object FiscalReceiptParser {
         )
     }
 
+    /**
+     * What was paid by card (payment type 2), in para, if the receipt was paid partly otherwise (a Wolt
+     * order: card + Wolt credits as a voucher). Null when the card paid all of it, nothing, or unreadable.
+     */
+    fun cardPartOfSplit(body: String): Long? = runCatching {
+        val payments = json.parseToJsonElement(body).jsonObject.obj("invoiceRequest").optArr("payments").map { it.jsonObject }
+        val card = payments.filter { it.int("paymentType") == 2 }
+        if (card.isEmpty() || card.size == payments.size) return@runCatching null
+        card.sumOf { it.decimal("amount").toPara() }
+    }.getOrNull()
+
     /** "1238717-272 Maxi" -> ("1238717", "272 Maxi"). */
     internal fun splitLocation(location: String): Pair<String?, String> {
         val m = Regex("""^(\d+)\s*-\s*(.*)$""").find(location) ?: return null to location

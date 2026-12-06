@@ -28,7 +28,14 @@ data class ItemToCategorize(
 )
 
 /** An item that may get its category from the kind of shop (only empty or automatic ones). */
-data class VenueItem(val id: Long, val receiptId: Long, val name: String, val categoryId: Long?, val categorySource: CategorySource?)
+data class VenueItem(
+    val id: Long,
+    val receiptId: Long,
+    val name: String,
+    val categoryId: Long?,
+    val categorySource: CategorySource?,
+    val normalizedName: String? = null,
+)
 
 /** Every name the shop of a receipt is known by: tax office store and company, card payment, note. */
 data class ReceiptShopNames(val receiptId: Long, val store: String?, val company: String?, val payment: String?, val note: String?)
@@ -139,7 +146,7 @@ interface CategorizeDao {
 
     /** Items without a category or with an automatic one (never my rules or my choices). */
     @Query(
-        "SELECT i.id, i.receiptId, i.name, i.categoryId, i.categorySource FROM items i JOIN receipts r ON r.id = i.receiptId " +
+        "SELECT i.id, i.receiptId, i.name, i.normalizedName, i.categoryId, i.categorySource FROM items i JOIN receipts r ON r.id = i.receiptId " +
             "WHERE r.deletedAt IS NULL AND (i.categoryId IS NULL OR i.categorySource = 'AUTO')",
     )
     suspend fun venueCandidates(): List<VenueItem>

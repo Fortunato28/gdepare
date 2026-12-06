@@ -73,4 +73,18 @@ class PlaceTest {
         assertNull(db.productDao().byName("kvrzla mrzla 7", "AI"))
         assertEquals("cafes_restaurants.restaurants", db.productDao().byName("kvrzla mrzla 7", "AI", "restaurant")?.categoryKey)
     }
+
+    @Test
+    fun aiAnswerForDeliveryIsNotReplacedByTheShopRule() = runBlocking {
+        val w = db.openHelper.writableDatabase
+        w.execSQL("INSERT INTO merchants (id, pib, name) VALUES (3, '100000003', 'Wolt doo')")
+        w.execSQL("INSERT INTO stores (id, merchantId, name) VALUES (3, 3, '7777777-Zlatna ruka')")
+        w.execSQL("INSERT INTO receipts (id, source, type, status, currency, storeId, createdAt) VALUES (3, 'CAMERA', 'SALE', 'FETCHED', 'RSD', 3, 0)")
+        val dairy = db.openHelper.readableDatabase.query("SELECT id FROM categories WHERE stableKey = 'groceries.dairy_eggs'").use { it.moveToFirst(); it.getLong(0) }
+        w.execSQL("INSERT INTO items (id, receiptId, position, name, normalizedName, quantity, unitPrice, totalAmount, categoryId, categorySource) VALUES (3, 3, 0, 'Kvrzla mrzla 8', 'kvrzla mrzla 8', 1000, 100, 100, $dairy, 'AUTO')")
+        db.productDao().insert(ProductEntity(normalizedName = "kvrzla mrzla 8", source = "AI", categoryKey = "groceries.dairy_eggs", updatedAt = 1, place = "delivery"))
+        assertEquals("delivery", categorizer().placeOf(3))
+        categorizer().run(online = false)
+        assertEquals("groceries.dairy_eggs", keyOf(3))
+    }
 }

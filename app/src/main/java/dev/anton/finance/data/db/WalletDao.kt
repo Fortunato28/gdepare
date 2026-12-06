@@ -47,6 +47,25 @@ interface WalletDao {
     )
     suspend fun findReceipt(amount: Long, currency: String, at: Long, windowMs: Long): Long?
 
+    /**
+     * Receipts from the tax office that the exact-total match can't find: paid partly by card (the rest in
+     * credits or vouchers) or bought for delivery (the receipt is printed when the order is handed over,
+     * hours after the card was charged). Same currency, from 30 min before to [afterMs] after the payment.
+     */
+    @Query(
+        """
+        SELECT r.id, r.totalAmount, COALESCE(r.issuedAt, r.createdAt) AS at, s.name AS storeName, m.name AS merchantName,
+               (SELECT rr.responseBody FROM raw_receipts rr WHERE rr.receiptId = r.id ORDER BY rr.id DESC LIMIT 1) AS body
+        FROM receipts r
+        LEFT JOIN stores s ON s.id = r.storeId
+        LEFT JOIN merchants m ON m.id = s.merchantId
+        WHERE r.deletedAt IS NULL AND r.type = 'SALE' AND r.status = 'FETCHED' AND r.currency = :currency
+          AND COALESCE(r.issuedAt, r.createdAt) - :at BETWEEN -$MATCH_WINDOW_MS AND :afterMs
+          AND NOT EXISTS (SELECT 1 FROM wallet_payments w WHERE w.receiptId = r.id)
+        """,
+    )
+    suspend fun fiscalCandidates(currency: String, at: Long, afterMs: Long = AFTER_PAYMENT_WINDOW_MS): List<FiscalCandidate>
+
     @Query("SELECT id FROM wallet_payments WHERE status = 'UNMATCHED' AND amount IS NOT NULL ORDER BY postedAt")
     suspend fun unmatchedIds(): List<Long>
 
@@ -55,7 +74,13 @@ interface WalletDao {
     suspend fun match(paymentId: Long, windowMs: Long = MATCH_WINDOW_MS): Long? {
         val p = payment(paymentId) ?: return null
         if (p.status != PaymentStatus.UNMATCHED || p.amount == null || p.currency == null) return null
-        val receiptId = findReceipt(p.amount, p.currency, p.postedAt, windowMs) ?: return null
+        val receiptId = findReceipt(p.amount, p.currency, p.postedAt, windowMs)
+            ?: fiscalCandidates(p.currency, p.postedAt).filter { c ->
+                val card = c.body?.let(dev.anton.finance.fiscal.FiscalReceiptParser::cardPartOfSplit)
+                if (card != null) card == p.amount
+                else c.totalAmount == p.amount && (isDelivery(c.storeName) || isDelivery(c.merchantName) || isDelivery(p.merchant))
+            }.minByOrNull { kotlin.math.abs(it.at - p.postedAt) }?.id
+            ?: return null
         setStatus(paymentId, PaymentStatus.MATCHED, receiptId)
         return receiptId
     }
@@ -164,6 +189,9 @@ interface WalletDao {
     }
 
     companion object {
+        private val delivery = Regex("""(?iu)\b(wolt|glovo|foodpanda|donesi|mr\.? ?d\b)""")
+        fun isDelivery(name: String?) = name != null && delivery.containsMatchIn(name)
+
         /** Terminal time vs fiscal time differ by 1-2 minutes; manual entries can be a bit later. */
         const val MATCH_WINDOW_MS = 30 * 60 * 1000L
 
@@ -177,3 +205,12 @@ interface WalletDao {
         const val RECURRING_WINDOW_MS = 36 * 60 * 60 * 1000L
     }
 }
+
+data class FiscalCandidate(
+    val id: Long,
+    val totalAmount: Long?,
+    val at: Long,
+    val storeName: String?,
+    val merchantName: String?,
+    val body: String?,
+)

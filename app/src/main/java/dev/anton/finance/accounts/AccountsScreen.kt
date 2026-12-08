@@ -79,10 +79,13 @@ class AccountsViewModel(private val repo: AccountRepository, receipts: ReceiptRe
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun save(t: AccountEdit) = viewModelScope.launch {
+        val balance = t.balance()
         if (t.id == null) {
-            repo.add(t.name, t.icon, t.color, t.currency, t.kind, t.cardMatch, Money.parse(t.startBalance) ?: 0)
+            repo.add(t.name, t.icon, t.color, t.currency, t.kind, t.cardMatch, balance ?: 0)
         } else {
             repo.update(t.id, t.name, t.icon, t.color, t.currency, t.kind, t.cardMatch, t.archived)
+            // A changed balance is saved as a correction, like "Set balance" (expenses stay as they are).
+            if (balance != null && balance != t.originalBalance) repo.setBalance(t.id, balance)
         }
         if (t.id != null && t.isDefault) repo.setDefault(t.id)
     }
@@ -100,8 +103,18 @@ data class AccountEdit(
     val cardMatch: String?,
     val archived: Boolean,
     val isDefault: Boolean,
+    /** Typed without the sign (Samsung's number keyboard has no minus); [negative] gives it. */
     val startBalance: String = "",
-)
+    val negative: Boolean = false,
+    /** Balance when the dialog opened (existing account): unchanged -> no correction. */
+    val originalBalance: Long? = null,
+) {
+    /** The typed balance; null if the field holds no amount (empty: 0 for a new account). */
+    fun balance(): Long? {
+        if (startBalance.isBlank()) return if (id == null) 0 else null
+        return Money.parseLenient(startBalance)?.let { (minus, v) -> if (minus != negative) -v else v }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -171,6 +184,8 @@ fun AccountsScreen(
                     editing = AccountEdit(
                         a.account.id, a.account.name, a.account.icon, a.account.color, a.account.currency,
                         a.account.kind, a.account.cardMatch, a.account.archived, a.account.isDefault,
+                        startBalance = Money.toInput(kotlin.math.abs(a.balance)), negative = a.balance < 0,
+                        originalBalance = a.balance,
                     )
                 })
             }
@@ -320,6 +335,7 @@ private fun AccountEditDialog(
     onDismiss: () -> Unit,
 ) {
     var t by remember { mutableStateOf(initial) }
+    var balanceError by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (initial.id == null) R.string.add_account else R.string.edit_account)) },
@@ -351,18 +367,22 @@ private fun AccountEditDialog(
                         }
                     }
                 }
-                if (initial.id == null) {
-                    item {
-                        OutlinedTextField(
-                            value = t.startBalance,
-                            onValueChange = { t = t.copy(startBalance = it) },
-                            label = { Text(stringResource(R.string.start_balance)) },
-                            suffix = { Text(t.currency) },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
+                item {
+                    OutlinedTextField(
+                        value = t.startBalance,
+                        onValueChange = { t = t.copy(startBalance = it); balanceError = false },
+                        label = { Text(stringResource(if (initial.id == null) R.string.start_balance else R.string.balance_now)) },
+                        prefix = { if (t.negative) Text("−") },
+                        suffix = { Text(t.currency) },
+                        singleLine = true,
+                        isError = balanceError,
+                        supportingText = {
+                            Text(stringResource(if (balanceError) R.string.set_balance_invalid else if (initial.id == null) R.string.start_balance_hint else R.string.balance_now_hint))
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.fillMaxWidth().privateAmount(),
+                    )
+                    FilterChip(t.negative, { t = t.copy(negative = !t.negative) }, { Text(stringResource(R.string.set_balance_negative)) })
                 }
                 if (t.kind == AccountKind.BANK) {
                     item {
@@ -425,7 +445,9 @@ private fun AccountEditDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(t) }, enabled = t.name.isNotBlank()) { Text(stringResource(R.string.save)) }
+            TextButton(onClick = {
+                if (t.balance() == null) balanceError = true else onSave(t)
+            }, enabled = t.name.isNotBlank()) { Text(stringResource(R.string.save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )

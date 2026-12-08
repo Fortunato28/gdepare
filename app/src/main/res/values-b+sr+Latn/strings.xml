@@ -589,4 +589,7 @@
     <string name="minutes_short">%1$d min</string>
     <string name="set_balance_negative">Minus (dozvoljeni minus, dug)</string>
     <string name="set_balance_invalid">Ovde nema iznosa. Unesite cifre, npr. 12500 ili 12.500,50.</string>
+    <string name="balance_now">Stanje sada</string>
+    <string name="balance_now_hint">Ako ga promenite, razlika se čuva kao ispravka; troškovi se ne menjaju.</string>
+    <string name="start_balance_hint">Koliko je sada tamo. Dalji troškovi se oduzimaju od toga.</string>
 </resources>

@@ -148,7 +148,11 @@ fun AccountScreen(viewModel: AccountViewModel, onBack: () -> Unit, onOpenReceipt
     }
 
     if (setting && a != null) {
-        var text by remember { mutableStateOf(Money.toInput(a.balance)) }
+        // Sign kept apart: Samsung's number keyboard has no minus key; an overdraft or a debt is negative.
+        var negative by remember { mutableStateOf(a.balance < 0) }
+        var text by remember { mutableStateOf(Money.toInput(kotlin.math.abs(a.balance))) }
+        var showError by remember { mutableStateOf(false) }
+        val parsed = Money.parseLenient(text)?.let { (minus, v) -> if (minus != negative) -v else v }
         AlertDialog(
             onDismissRequest = { setting = false },
             title = { Text(stringResource(R.string.set_balance)) },
@@ -157,21 +161,30 @@ fun AccountScreen(viewModel: AccountViewModel, onBack: () -> Unit, onOpenReceipt
                     Text(stringResource(R.string.set_balance_hint), style = MaterialTheme.typography.bodySmall)
                     OutlinedTextField(
                         value = text,
-                        onValueChange = { text = it },
+                        onValueChange = { text = it; showError = false },
+                        prefix = { if (negative) Text("−") },
                         suffix = { Text(a.account.currency) },
                         singleLine = true,
+                        isError = showError,
+                        supportingText = { if (showError) Text(stringResource(R.string.set_balance_invalid)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.padding(top = 8.dp),
                     )
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                        androidx.compose.material3.FilterChip(
+                            selected = negative,
+                            onClick = { negative = !negative },
+                            label = { Text(stringResource(R.string.set_balance_negative)) },
+                        )
+                    }
                 }
             },
             confirmButton = {
-                val negative = text.trim().startsWith("-")
-                val parsed = Money.parse(text.trim().removePrefix("-"))?.let { if (negative) -it else it }
                 TextButton(onClick = {
-                    parsed?.let(viewModel::setBalance)
+                    if (parsed == null) { showError = true; return@TextButton }
+                    viewModel.setBalance(parsed)
                     setting = false
-                }, enabled = parsed != null) { Text(stringResource(R.string.save)) }
+                }) { Text(stringResource(R.string.save)) }
             },
             dismissButton = { TextButton(onClick = { setting = false }) { Text(stringResource(R.string.cancel)) } },
         )

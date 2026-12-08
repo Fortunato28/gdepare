@@ -604,4 +604,6 @@
     <string name="unusual_link_check">Нажмите, чтобы проверить, тот ли это чек.</string>
     <string name="hours_minutes">%1$d ч %2$d мин</string>
     <string name="minutes_short">%1$d мин</string>
+    <string name="set_balance_negative">Минус (овердрафт, долг)</string>
+    <string name="set_balance_invalid">Здесь нет суммы. Введите цифры, например 12500 или 12 500,50.</string>
 </resources>

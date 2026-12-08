@@ -46,11 +46,23 @@ object Money {
         return units * 100 + para
     }
 
+    /**
+     * A typed amount, forgiving: currency codes and symbols, spaces, a leading "+", "-" or "−" are fine
+     * ("−1 250,50 €", "RSD 3.000"). Returns (negative, para) or null if there is no amount in it.
+     */
+    fun parseLenient(input: String): Pair<Boolean, Long>? {
+        var s = input.trim()
+        val minus = s.startsWith("-") || s.startsWith("−") || s.endsWith("-")
+        s = s.filter { it.isDigit() || it == '.' || it == ',' }.trim('.', ',')
+        return parse(s)?.let { minus to it }
+    }
+
     /** Plain text for an input field: "2190.5" -> "2190.50", whole amounts without decimals. */
     fun toInput(para: Long): String {
-        val units = para / 100
+        val sign = if (para < 0) "-" else ""
+        val units = abs(para) / 100
         val frac = abs(para % 100)
-        return if (frac == 0L) units.toString() else "$units.${frac.toString().padStart(2, '0')}"
+        return sign + if (frac == 0L) units.toString() else "$units.${frac.toString().padStart(2, '0')}"
     }
 
     /** Formats para as "1,234.56 RSD". Whole amounts drop the decimals: "1,234 RSD". */

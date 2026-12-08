@@ -41,4 +41,17 @@ class MoneyTest {
         assertEquals("0.05 RSD", Money.format(5))
         assertEquals("-1,000,000.01 RSD", Money.format(-100000001))
     }
+
+    @Test
+    fun lenientInputForBalances() {
+        assertEquals(false to 125_050L, Money.parseLenient("1 250,50 €"))
+        assertEquals(true to 125_050L, Money.parseLenient("−1 250,50"))
+        assertEquals(true to 300_000L, Money.parseLenient("-RSD 3.000"))
+        assertEquals(false to 300_000L, Money.parseLenient("+3000"))
+        assertEquals(false to 0L, Money.parseLenient("0"))
+        assertEquals(false to 1_000_000_000_00L, Money.parseLenient("1000000000"))
+        assertEquals(null, Money.parseLenient("abc"))
+        assertEquals("-0.50", Money.toInput(-50))
+        assertEquals("-2.50", Money.toInput(-250))
+    }
 }

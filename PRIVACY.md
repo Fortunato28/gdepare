@@ -29,6 +29,8 @@ The network is used only for the following, and only for the job described.
 
 **Wolt receipt emails** are read the same way from mail app notifications: an "order delivered" email with the receipt becomes an expense (what was paid, without Wolt credits) and its text is stored locally. Other emails from Wolt and anyone else are ignored and not stored. Nothing is sent anywhere. Also switched in Settings → Payments from other apps.
 
+**The app log** (`files/logs` inside the app, up to about 1 MB) records what the app did in the background: downloads of receipts, the notification listener connecting, and the text of Google Wallet notifications it could not read as a payment. It stays on the phone and is never sent anywhere; it is not part of exports.
+
 **Your AI key** is encrypted with the Android Keystore and never leaves the phone except in requests to the provider you chose.
 
 Every network use must be listed here and on the in-app About screen. A pull request that adds one without that will not be merged.

@@ -31,6 +31,9 @@ class MainActivity : ComponentActivity() {
         // e.g. after a run that was stopped halfway. Cheap when there is nothing to do.
         val c = (application as FinanceApp).container
         c.appScope.launch { c.startersReady.await(); runCatching { c.autoCategorizer.run() } }
+        c.retryStaleDownloads()
+        // The notification listener may have been dropped by Android while the process lived on.
+        dev.anton.finance.wallet.WalletListenerService.ensureConnected(this)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

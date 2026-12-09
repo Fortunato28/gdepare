@@ -10,6 +10,7 @@ class FinanceApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        dev.anton.finance.util.AppLog.init(this)
         // A restore from an export, confirmed before the restart: swap the data in before the database opens.
         dev.anton.finance.export.Restorer.applyPending(this)
         container = AppContainer(this)

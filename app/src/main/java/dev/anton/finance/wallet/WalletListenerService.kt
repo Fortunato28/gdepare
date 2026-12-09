@@ -5,7 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
-import android.util.Log
+import dev.anton.finance.util.AppLog
 import dev.anton.finance.FinanceApp
 import kotlinx.coroutines.launch
 
@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 class WalletListenerService : NotificationListenerService() {
     override fun onListenerConnected() {
         instance = this
-        Log.i(TAG, "Listener connected")
+        AppLog.i(TAG, "Listener connected")
         // Payments and emails that came while GdePare wasn't listening (after an update, a restart or
         // Android unbinding the listener) and are still on screen.
         runCatching { activeNotifications }.getOrNull()?.forEach {
@@ -27,7 +27,7 @@ class WalletListenerService : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         if (instance === this) instance = null
-        Log.w(TAG, "Listener disconnected")
+        AppLog.w(TAG, "Listener disconnected")
         // Android (Samsung especially) may unbind the listener and not bind it again by itself; then no
         // notification reaches GdePare though its access is on. Ask to be bound again.
         rebind(this)
@@ -41,8 +41,9 @@ class WalletListenerService : NotificationListenerService() {
     /** [catchUp]: seen again on reconnecting; skipped if it is already stored. */
     private fun onWalletNotification(sbn: StatusBarNotification, catchUp: Boolean) {
         if (!WalletRepository.isWallet(sbn)) return
-        if (!(application as FinanceApp).container.appSettings.readWallet) return
         val n = sbn.notification
+        if (!catchUp) AppLog.i(TAG, "Wallet notification ${sbn.key} channel=${n.channelId} flags=${n.flags}")
+        if (!(application as FinanceApp).container.appSettings.readWallet) return AppLog.i(TAG, "Reading Wallet is off")
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         val extras = n.extras
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
@@ -53,9 +54,12 @@ class WalletListenerService : NotificationListenerService() {
         container.appScope.launch {
             try {
                 // Closing (if any) happens inside, only after the payment is safely stored.
-                container.walletRepository.onNotification(sbn.packageName, sbn.postTime, title, text, bigText, key, catchUp)
+                val saved = container.walletRepository.onNotification(sbn.packageName, sbn.postTime, title, text, bigText, key, catchUp)
+                // A Wallet notification that is not read as a payment: its text, to teach the parser.
+                if (!saved && !catchUp) AppLog.w(TAG, "Not read as a payment: title=\"$title\" text=\"$text\" bigText=\"$bigText\"")
+                else if (saved) AppLog.i(TAG, "Payment stored from $key${if (catchUp) " (caught up)" else ""}")
             } catch (e: Exception) {
-                Log.e(TAG, "Could not save Wallet notification", e)
+                AppLog.e(TAG, "Could not save Wallet notification", e)
             }
         }
     }
@@ -75,9 +79,9 @@ class WalletListenerService : NotificationListenerService() {
         container.appScope.launch {
             try {
                 container.walletRepository.onAppNotification(sbn.packageName, at, title, text, sbn.key)
-                    ?.let { Log.i(TAG, "Expense $it added from a ${sbn.packageName} notification") }
+                    ?.let { AppLog.i(TAG, "Expense $it added from a ${sbn.packageName} notification") }
             } catch (e: Exception) {
-                Log.e(TAG, "Could not save an app payment", e)
+                AppLog.e(TAG, "Could not save an app payment", e)
             }
         }
     }
@@ -94,7 +98,7 @@ class WalletListenerService : NotificationListenerService() {
 
         fun rebind(context: Context) {
             runCatching { requestRebind(ComponentName(context, WalletListenerService::class.java)) }
-                .onFailure { Log.w(TAG, "Could not ask to rebind the listener", it) }
+                .onFailure { AppLog.w(TAG, "Could not ask to rebind the listener", it) }
         }
 
         /**
@@ -103,7 +107,7 @@ class WalletListenerService : NotificationListenerService() {
          */
         fun ensureConnected(context: Context) {
             if (instance == null && hasNotificationAccess(context)) {
-                Log.i(TAG, "Listener not connected, asking to rebind")
+                AppLog.i(TAG, "Listener not connected, asking to rebind")
                 rebind(context)
             }
         }

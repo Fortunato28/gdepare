@@ -236,6 +236,24 @@ class AppContainer(private val context: Context) {
         })
     }
 
+    /**
+     * Opening the app: a receipt that failed to download a while ago is tried again right away instead of
+     * waiting for its backoff (Android may hold background work of a rarely used app for hours).
+     */
+    fun retryStaleDownloads() {
+        appScope.launch {
+            val dao = database.fetchDao()
+            val now = System.currentTimeMillis()
+            dao.pendingIds().forEach { id ->
+                val raw = dao.firstRaw(id) ?: return@forEach
+                if (raw.attempts > 0 && now - (raw.fetchedAt ?: 0) > 60_000) {
+                    dev.anton.finance.util.AppLog.i("ReceiptFetcher", "Receipt $id: trying again on app open")
+                    fetchScheduler.enqueue(id, replace = true)
+                }
+            }
+        }
+    }
+
     /** Safety net: make sure every pending receipt has a download queued; link waiting card payments. */
     fun enqueuePendingDownloads() {
         appScope.launch {

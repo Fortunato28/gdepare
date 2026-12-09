@@ -1,6 +1,6 @@
 package dev.anton.finance.fiscal
 
-import android.util.Log
+import dev.anton.finance.util.AppLog
 import dev.anton.finance.data.db.FetchDao
 import dev.anton.finance.data.db.ReceiptStatus
 import java.io.IOException
@@ -39,13 +39,14 @@ class ReceiptFetcher(
                 client.newCall(request).execute().use { it.code to it.body.string() }
             }
         } catch (e: IOException) {
-            Log.w(TAG, "Network error for receipt $receiptId", e)
+            AppLog.w(TAG, "Receipt $receiptId: network error", e)
             dao.recordAttempt(raw.id, null, null, clock(), "Network: ${e.message ?: e.javaClass.simpleName}")
             return retryOrFail(receiptId, finalAttempt)
         }
 
         if (code !in 200..299) {
             dao.recordAttempt(raw.id, code, body, clock(), "HTTP $code")
+            AppLog.w(TAG, "Receipt $receiptId: HTTP $code")
             // Server trouble or rate limit: try again later. Other 4xx: the link itself is bad.
             return if (code >= 500 || code == 429 || code == 408) {
                 retryOrFail(receiptId, finalAttempt)
@@ -58,7 +59,7 @@ class ReceiptFetcher(
         val parsed = try {
             FiscalReceiptParser.parse(body)
         } catch (e: FiscalParseException) {
-            Log.w(TAG, "Parse error for receipt $receiptId", e)
+            AppLog.w(TAG, "Receipt $receiptId: parse error", e)
             dao.recordAttempt(raw.id, code, body, clock(), "Parse: ${e.message}")
             dao.setStatus(receiptId, ReceiptStatus.FAILED)
             return FetchOutcome.FAILED
@@ -67,10 +68,12 @@ class ReceiptFetcher(
         if (!parsed.isValid) {
             // The receipt may not have reached the tax office yet.
             dao.recordAttempt(raw.id, code, body, clock(), "Receipt not verified by the tax office yet")
+            AppLog.i(TAG, "Receipt $receiptId: not verified by the tax office yet")
             return retryOrFail(receiptId, finalAttempt)
         }
 
         val stored = dao.applyFetched(receiptId, raw.id, code, body, parsed, FiscalReceiptParser.VERSION, clock())
+        AppLog.i(TAG, "Receipt $receiptId: downloaded (attempt ${raw.attempts + 1})")
         runCatching { onFetched(stored) }
         return FetchOutcome.SUCCESS
     }

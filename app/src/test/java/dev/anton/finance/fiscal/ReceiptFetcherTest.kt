@@ -116,6 +116,18 @@ class ReceiptFetcherTest {
         assertEquals(FetchOutcome.SUCCESS, fetcher.fetch(id, finalAttempt = false))
     }
 
+    /** A broken connection is tried again in seconds; a receipt the tax office doesn't have, after 20, 40, 60... minutes. */
+    @Test
+    fun whenToTryAgain() = runBlocking {
+        val id = pendingReceipt()
+        server.close()
+        assertEquals(FetchOutcome.RETRY_SOON, fetcher.fetch(id, finalAttempt = false))
+        val spec = FetchReceiptWorker.request(id).workSpec
+        assertEquals(androidx.work.BackoffPolicy.LINEAR, spec.backoffPolicy)
+        assertEquals(20 * 60_000L, spec.backoffDelayDuration)
+        assertEquals(id, spec.input.getLong("receiptId", -1))
+    }
+
     @Test
     fun badLinkFailsOnceTheReceiptIsOld() = runBlocking {
         server.enqueue(json("not found", 404))

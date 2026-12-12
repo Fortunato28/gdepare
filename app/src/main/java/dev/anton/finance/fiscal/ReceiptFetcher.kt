@@ -10,7 +10,16 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
-enum class FetchOutcome { SUCCESS, RETRY, FAILED }
+enum class FetchOutcome {
+    SUCCESS,
+
+    /** The tax office doesn't have the receipt yet or has trouble: try again in a while. */
+    RETRY,
+
+    /** The connection broke: worth trying again in seconds. */
+    RETRY_SOON,
+    FAILED,
+}
 
 /**
  * Downloads a fiscal receipt from the tax office and stores it.
@@ -41,7 +50,7 @@ class ReceiptFetcher(
         } catch (e: IOException) {
             AppLog.w(TAG, "Receipt $receiptId: network error", e)
             dao.recordAttempt(raw.id, null, null, clock(), "Network: ${e.message ?: e.javaClass.simpleName}")
-            return retryOrFail(receiptId, finalAttempt)
+            return retryOrFail(receiptId, finalAttempt, FetchOutcome.RETRY_SOON)
         }
 
         if (code !in 200..299) {
@@ -80,12 +89,14 @@ class ReceiptFetcher(
      */
     private fun isFresh(scannedAt: Long) = clock() - scannedAt < FRESH_MS
 
-    private suspend fun retryOrFail(receiptId: Long, finalAttempt: Boolean): FetchOutcome =
+    private suspend fun retryOrFail(
+        receiptId: Long, finalAttempt: Boolean, retry: FetchOutcome = FetchOutcome.RETRY,
+    ): FetchOutcome =
         if (finalAttempt) {
             dao.setStatus(receiptId, ReceiptStatus.FAILED)
             FetchOutcome.FAILED
         } else {
-            FetchOutcome.RETRY
+            retry
         }
 
     companion object {

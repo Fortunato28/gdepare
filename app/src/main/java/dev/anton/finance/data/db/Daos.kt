@@ -167,6 +167,14 @@ interface ReceiptDao {
     )
     suspend fun updateSingleItem(itemId: Long, amount: Long, categoryId: Long)
 
+    /** Edit with "✨ Auto": no category is allowed (automatic categorisation decides later, by [normalizedName]). */
+    @Query(
+        "UPDATE items SET unitPrice = :amount, totalAmount = :amount, categoryId = :categoryId, " +
+            "categorySource = CASE WHEN :categoryId IS NULL THEN NULL ELSE 'AUTO' END, " +
+            "normalizedName = :normalizedName, name = COALESCE(:name, name) WHERE id = :itemId",
+    )
+    suspend fun updateSingleItemAuto(itemId: Long, amount: Long, categoryId: Long?, normalizedName: String?, name: String?)
+
     /**
      * Edit of an expense. Amount/currency/category only for single-item expenses that are not
      * fiscal receipts ([amount] null = keep).
@@ -206,13 +214,16 @@ interface ReceiptDao {
     @Transaction
     suspend fun updateExpense(
         id: Long, at: Long, note: String?, accountId: Long?, amount: Long?, currency: String?, categoryId: Long?,
+        auto: AutoItem? = null,
     ) {
         updateMeta(id, at, note, accountId)
         if (amount != null && currency != null) {
             updateAmount(id, amount, currency)
             val items = itemsOf(id)
             val item = items.singleOrNull()
-            if (item != null && categoryId != null) {
+            if (item != null && auto != null) {
+                updateSingleItemAuto(item.id, amount, categoryId, auto.normalizedName, auto.name)
+            } else if (item != null && categoryId != null) {
                 updateSingleItem(item.id, amount, categoryId)
             } else if (items.isEmpty() && categoryId != null) {
                 // A photo-only receipt confirmed by hand (e.g. from recognised text) becomes a normal expense.
@@ -220,7 +231,7 @@ interface ReceiptDao {
                     ItemEntity(
                         receiptId = id, position = 0, name = note ?: "Receipt", quantity = 1000,
                         unitPrice = amount, totalAmount = amount, categoryId = categoryId,
-                        categorySource = CategorySource.MANUAL,
+                        categorySource = if (auto != null) CategorySource.AUTO else CategorySource.MANUAL,
                     ),
                 )
             }
@@ -237,6 +248,9 @@ interface ReceiptDao {
     @Query("UPDATE receipts SET deletedAt = NULL WHERE id = :id")
     suspend fun restore(id: Long)
 }
+
+/** An expense edited with "✨ Auto": the name categorisation goes by, and the item's new name (null = keep). */
+data class AutoItem(val normalizedName: String?, val name: String?)
 
 /** Item with its category name, for the receipt screen. */
 data class ItemWithCategory(

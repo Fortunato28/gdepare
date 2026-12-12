@@ -47,13 +47,10 @@ class ReceiptFetcher(
         if (code !in 200..299) {
             dao.recordAttempt(raw.id, code, body, clock(), "HTTP $code")
             AppLog.w(TAG, "Receipt $receiptId: HTTP $code")
-            // Server trouble or rate limit: try again later. Other 4xx: the link itself is bad.
-            return if (code >= 500 || code == 429 || code == 408) {
-                retryOrFail(receiptId, finalAttempt)
-            } else {
-                dao.setStatus(receiptId, ReceiptStatus.FAILED)
-                FetchOutcome.FAILED
-            }
+            // Server trouble or rate limit: try again later. Other 4xx: the link itself is bad, unless the
+            // receipt is fresh (the tax office may not know it yet).
+            val temporary = code >= 500 || code == 429 || code == 408 || isFresh(receipt.createdAt)
+            return retryOrFail(receiptId, finalAttempt || !temporary)
         }
 
         val parsed = try {
@@ -61,8 +58,7 @@ class ReceiptFetcher(
         } catch (e: FiscalParseException) {
             AppLog.w(TAG, "Receipt $receiptId: parse error", e)
             dao.recordAttempt(raw.id, code, body, clock(), "Parse: ${e.message}")
-            dao.setStatus(receiptId, ReceiptStatus.FAILED)
-            return FetchOutcome.FAILED
+            return retryOrFail(receiptId, finalAttempt || !isFresh(receipt.createdAt))
         }
 
         if (!parsed.isValid) {
@@ -78,6 +74,12 @@ class ReceiptFetcher(
         return FetchOutcome.SUCCESS
     }
 
+    /**
+     * Shops send receipts to the tax office with a delay, so right after printing its answer can be an
+     * error or a page without the receipt. For [FRESH_MS] after the scan no such answer is final.
+     */
+    private fun isFresh(scannedAt: Long) = clock() - scannedAt < FRESH_MS
+
     private suspend fun retryOrFail(receiptId: Long, finalAttempt: Boolean): FetchOutcome =
         if (finalAttempt) {
             dao.setStatus(receiptId, ReceiptStatus.FAILED)
@@ -88,6 +90,7 @@ class ReceiptFetcher(
 
     companion object {
         private const val TAG = "ReceiptFetcher"
+        const val FRESH_MS = 3 * 24 * 3_600_000L
 
         fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(20, TimeUnit.SECONDS)

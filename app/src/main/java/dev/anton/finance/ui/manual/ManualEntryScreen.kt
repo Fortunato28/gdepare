@@ -198,7 +198,7 @@ fun ManualEntryScreen(viewModel: ManualEntryViewModel, onDone: () -> Unit) {
                     selectedId = form.categoryId,
                     onSelect = { viewModel.setCategory(it.id) },
                     onCreate = viewModel::createCategory,
-                    onAuto = if (viewModel.isEdit) null else viewModel::setAuto,
+                    onAuto = viewModel::setAuto,
                     autoSelected = form.auto,
                 )
                 if (form.auto) {

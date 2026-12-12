@@ -308,9 +308,7 @@ fun ReceiptScreen(
                     item {
                         Card {
                             Text(error, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-                            if (receipt.status == ReceiptStatus.FAILED) {
-                                OutlinedButton(onClick = viewModel::retryDownload) { Text(stringResource(R.string.retry_download)) }
-                            }
+                            OutlinedButton(onClick = viewModel::retryDownload) { Text(stringResource(R.string.retry_download)) }
                         }
                     }
                 }

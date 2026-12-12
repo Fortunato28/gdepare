@@ -45,7 +45,8 @@ class ReceiptRepository(
 
     suspend fun updateExpense(
         id: Long, at: Long, note: String?, accountId: Long?, amount: Long?, currency: String?, categoryId: Long?,
-    ) = receiptDao.updateExpense(id, at, note, accountId, amount, currency, categoryId)
+        auto: dev.anton.finance.data.db.AutoItem? = null,
+    ) = receiptDao.updateExpense(id, at, note, accountId, amount, currency, categoryId, auto)
 
     suspend fun confirmRecognized(id: Long) = receiptDao.confirmNoQr(id)
 

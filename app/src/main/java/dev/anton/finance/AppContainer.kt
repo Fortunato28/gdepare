@@ -244,9 +244,12 @@ class AppContainer(private val context: Context) {
         appScope.launch {
             val dao = database.fetchDao()
             val now = System.currentTimeMillis()
-            dao.pendingIds().forEach { id ->
+            // Also the ones given up on, for two weeks after the scan.
+            val failed = dao.failedIds(now - 14 * 24 * 3_600_000L).toSet()
+            (dao.pendingIds() + failed).forEach { id ->
                 val raw = dao.firstRaw(id) ?: return@forEach
                 if (raw.attempts > 0 && now - (raw.fetchedAt ?: 0) > 60_000) {
+                    if (id in failed) dao.setStatus(id, dev.anton.finance.data.db.ReceiptStatus.PENDING)
                     dev.anton.finance.util.AppLog.i("ReceiptFetcher", "Receipt $id: trying again on app open")
                     fetchScheduler.enqueue(id, replace = true)
                 }

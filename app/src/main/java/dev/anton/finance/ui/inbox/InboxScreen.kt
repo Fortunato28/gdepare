@@ -53,9 +53,31 @@ data class InboxState(
     val payments: List<WalletPaymentEntity> = emptyList(),
     val uncategorized: Int = 0,
     val problems: List<ReceiptListRow> = emptyList(),
+    /** Receipt id -> the card payment it is probably for; shown with the receipt, not as one more thing to do. */
+    val paidBy: Map<Long, WalletPaymentEntity> = emptyMap(),
     val loaded: Boolean = false,
 ) {
     val count: Int get() = payments.size + uncategorized + problems.size
+
+    companion object {
+        private const val SAME_PURCHASE_MS = 30 * 60_000L
+
+        /**
+         * A scanned receipt that hasn't loaded has no amount yet, so its card payment can't be linked and
+         * one purchase would count twice. Each such receipt takes the nearest payment within 30 minutes
+         * of the scan. A wrong guess is harmless: once the receipt loads, the payment is back by itself.
+         */
+        fun of(payments: List<WalletPaymentEntity>, uncategorized: Int, problems: List<ReceiptListRow>): InboxState {
+            val paidBy = mutableMapOf<Long, WalletPaymentEntity>()
+            val taken = mutableSetOf<Long>()
+            problems.filter { it.totalAmount == null }
+                .flatMap { r -> payments.map { p -> Triple(r, p, kotlin.math.abs(r.occurredAt - p.postedAt)) } }
+                .filter { it.third <= SAME_PURCHASE_MS }
+                .sortedBy { it.third }
+                .forEach { (r, p, _) -> if (r.id !in paidBy && taken.add(p.id)) paidBy[r.id] = p }
+            return InboxState(payments.filter { it.id !in taken }, uncategorized, problems, paidBy, loaded = true)
+        }
+    }
 }
 
 /** Everything that needs my attention, in one place. */
@@ -73,7 +95,7 @@ class InboxViewModel(
                     it.status == ReceiptStatus.PENDING || it.status == ReceiptStatus.RECOGNIZED
             }
         },
-    ) { p, u, r -> InboxState(p, u, r, loaded = true) }
+    ) { p, u, r -> InboxState.of(p, u, r) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InboxState())
 
     fun ignore(id: Long) = viewModelScope.launch { wallet.ignore(id) }
@@ -200,6 +222,25 @@ fun InboxScreen(
                                         color = if (r.status == ReceiptStatus.FAILED) MaterialTheme.colorScheme.error
                                         else MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
+                                    s.paidBy[r.id]?.let { p ->
+                                        val amount = p.amount?.let { a -> p.currency?.let { c -> Money.format(a, c) } }
+                                        Row {
+                                            Text(
+                                                "💳 " + (p.merchant ?: p.title.orEmpty()) + if (amount != null) " · " else "",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f, fill = false),
+                                            )
+                                            if (amount != null) Text(
+                                                amount,
+                                                Modifier.privateAmount(),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    }
                                 }
                                 r.totalAmount?.let {
                                     Text(Money.format(it, r.currency), Modifier.privateAmount())

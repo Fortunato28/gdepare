@@ -13,8 +13,13 @@ import org.json.JSONObject
 import dev.anton.finance.wallet.WalletRepository
 import dev.anton.finance.ui.category.CategoryChoice
 import dev.anton.finance.ui.category.toChoice
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import dev.anton.finance.data.db.AutoItem
+import dev.anton.finance.data.db.CategorySource
 import dev.anton.finance.data.db.CurrencyEntity
+import dev.anton.finance.data.db.ReceiptSource
+import dev.anton.finance.fiscal.ItemNames
 import dev.anton.finance.util.Money
 import dev.anton.finance.util.Time
 import java.time.LocalDate
@@ -65,6 +70,17 @@ data class ManualEntryForm(
     val amount: Long? get() = Money.parse(amountText)?.takeIf { it > 0 }
     val canSave: Boolean get() = amount != null && (categoryId != null || (auto && note.isNotBlank())) && !saving
 }
+
+/** The edited expense as it was: what "✨ Auto" needs to know about it. */
+data class EditedItem(
+    val note: String,
+    /** A photo of a receipt: names from it may go to the shared catalog, so a typed name must not become one. */
+    val fromPhoto: Boolean,
+    val name: String?,
+    val normalizedName: String?,
+    /** The category GdePare chose itself; null if I chose it or there is none. */
+    val autoCategoryId: Long?,
+)
 
 class ManualEntryViewModel(
     private val repository: ReceiptRepository,
@@ -130,15 +146,26 @@ class ManualEntryViewModel(
     fun setAuto() = change { it.copy(auto = true, categoryId = null) }
 
     /** What Auto would choose for the name typed so far (shown under the grid); null = decided after saving. */
+    private val edited = MutableStateFlow<EditedItem?>(null)
     private val _autoGuess = MutableStateFlow<Long?>(null)
     val autoGuess: StateFlow<Long?> = _autoGuess.asStateFlow()
 
     init {
         viewModelScope.launch {
-            _form.map { it.note }.distinctUntilChanged().collect { name ->
-                _autoGuess.value = categoryRepository.guessByName(name)
+            _form.map { it.note }.distinctUntilChanged().combine(edited) { name, item -> name to item }.collect { (name, item) ->
+                _autoGuess.value = guess(name, item)
             }
         }
+    }
+
+    private suspend fun guess(note: String, item: EditedItem?): Long? {
+        // A product read off a photo: its own name says more than the note (usually the shop).
+        item?.takeIf { it.fromPhoto && it.normalizedName != null }?.name?.let { n ->
+            categoryRepository.guessByName(n)?.let { return it }
+        }
+        return categoryRepository.guessByName(note)
+            // Same name: what was found before (catalog, AI) still holds.
+            ?: item?.autoCategoryId?.takeIf { note.trim() == item.note.trim() }
     }
 
     /** "+" in the category grid: create the category (or subcategory) and pick it at once. */
@@ -164,6 +191,15 @@ class ManualEntryViewModel(
                 // Locked only when the data came from the tax office (or several items).
                 val fiscal = r.status == dev.anton.finance.data.db.ReceiptStatus.FETCHED || items.size > 1
                 amountLocked.value = fiscal
+                val item = items.singleOrNull()
+                val automatic = item?.categorySource == CategorySource.AUTO
+                edited.value = EditedItem(
+                    note = r.note.orEmpty(),
+                    fromPhoto = r.source == ReceiptSource.CAMERA || r.source == ReceiptSource.GALLERY,
+                    name = item?.name,
+                    normalizedName = item?.normalizedName,
+                    autoCategoryId = item?.categoryId.takeIf { automatic },
+                )
                 if (!draftRestored.value) {
                     // Receipt without QR: start from what was recognised on the photo.
                     val ocr = if (r.totalAmount == null) ocrRepository?.latest(editId) else null
@@ -171,9 +207,11 @@ class ManualEntryViewModel(
                     val shop = ocr?.shop
                     val guessed = shop?.let { dev.anton.finance.wallet.MerchantCategories.guessName(it) }
                         ?.let { name -> categories.value.firstOrNull { it.name == name }?.id }
+                    val category = if (automatic) null else item?.categoryId ?: guessed
                     _form.value = ManualEntryForm(
+                        auto = category == null,
                         amountText = (r.totalAmount ?: ocr?.total)?.let(Money::toInput).orEmpty(),
-                        categoryId = items.singleOrNull()?.categoryId ?: guessed,
+                        categoryId = category,
                         currency = ocr?.currency ?: r.currency,
                         accountId = r.accountId,
                         date = Time.localDate(ocrAt ?: at),
@@ -240,12 +278,23 @@ class ManualEntryViewModel(
         val f = _form.value
         val locked = amountLocked.value
         val amount = f.amount
-        if (!locked && (amount == null || f.categoryId == null)) {
+        if (f.saving) return
+        if (!locked && (amount == null || (f.categoryId == null && !f.auto))) {
             _form.update { it.copy(showErrors = true) }
             return
         }
         _form.update { it.copy(saving = true) }
         viewModelScope.launch {
+            val auto = f.auto && !locked
+            val item = edited.value
+            val guessed = if (auto) guess(f.note, item) else null
+            val sameName = item != null && f.note.trim() == item.note.trim()
+            val keepName = item?.normalizedName != null && (item.fromPhoto || sameName)
+            if (auto && guessed == null && !keepName && (f.note.isBlank() || item?.fromPhoto == true)) {
+                // Nothing to go by later either: ask for a category.
+                _form.update { it.copy(saving = false, auto = false, showErrors = true) }
+                return@launch
+            }
             repository.updateExpense(
                 id = editId!!,
                 at = f.exactTime ?: Time.toEpochMillis(f.date, Time.nowTime()),
@@ -253,8 +302,16 @@ class ManualEntryViewModel(
                 accountId = f.accountId,
                 amount = if (locked) null else amount,
                 currency = if (locked) null else f.currency ?: defaultCurrency(),
-                categoryId = if (locked) null else f.categoryId,
+                categoryId = if (locked) null else if (auto) guessed else f.categoryId,
+                auto = if (!auto) null else AutoItem(
+                    normalizedName = when {
+                        keepName || item?.fromPhoto == true -> item?.normalizedName
+                        else -> f.note.trim().ifEmpty { null }?.let { ItemNames.normalize(it) }
+                    },
+                    name = f.note.trim().ifEmpty { null }.takeIf { !keepName && item?.fromPhoto != true },
+                ),
             )
+            if (auto && guessed == null) categorizeLater()
             drafts.clear(draftKey)
             _form.update { it.copy(saving = false, saved = true) }
         }

@@ -27,6 +27,7 @@ class ReceiptFetcherTest {
     private lateinit var db: FinanceDatabase
     private lateinit var server: MockWebServer
     private lateinit var fetcher: ReceiptFetcher
+    private var now = 1000L
     private val maxi = javaClass.classLoader!!.getResource("receipts/maxi_sample.json")!!.readText()
 
     @Before
@@ -35,7 +36,7 @@ class ReceiptFetcherTest {
             .allowMainThreadQueries()
             .build()
         server = MockWebServer().apply { start() }
-        fetcher = ReceiptFetcher(db.fetchDao(), clock = { 1000L })
+        fetcher = ReceiptFetcher(db.fetchDao(), clock = { now })
     }
 
     @After
@@ -95,10 +96,33 @@ class ReceiptFetcherTest {
     fun unparsableResponseIsKeptAndFails() = runBlocking {
         server.enqueue(json("<html>maintenance</html>"))
         val id = pendingReceipt()
+        now = ReceiptFetcher.FRESH_MS + 10
         assertEquals(FetchOutcome.FAILED, fetcher.fetch(id, finalAttempt = false))
         val raw = db.fetchDao().firstRaw(id)!!
         assertEquals("<html>maintenance</html>", raw.responseBody)
         assertNotNull(raw.errorMessage)
+    }
+
+    /** Scanned seconds after printing: the tax office doesn't know the receipt yet and answers with an error. */
+    @Test
+    fun freshReceiptIsNotGivenUpOn() = runBlocking {
+        server.enqueue(json("not found", 404))
+        server.enqueue(json("<html>no such receipt</html>"))
+        server.enqueue(json(maxi))
+        val id = pendingReceipt()
+        assertEquals(FetchOutcome.RETRY, fetcher.fetch(id, finalAttempt = false))
+        assertEquals(FetchOutcome.RETRY, fetcher.fetch(id, finalAttempt = false))
+        assertEquals(ReceiptStatus.PENDING, db.fetchDao().receipt(id)!!.status)
+        assertEquals(FetchOutcome.SUCCESS, fetcher.fetch(id, finalAttempt = false))
+    }
+
+    @Test
+    fun badLinkFailsOnceTheReceiptIsOld() = runBlocking {
+        server.enqueue(json("not found", 404))
+        val id = pendingReceipt()
+        now = ReceiptFetcher.FRESH_MS + 10
+        assertEquals(FetchOutcome.FAILED, fetcher.fetch(id, finalAttempt = false))
+        assertEquals(listOf(id), db.fetchDao().failedIds(0))
     }
 
     @Test

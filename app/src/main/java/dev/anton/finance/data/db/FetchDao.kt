@@ -19,6 +19,10 @@ interface FetchDao {
     @Query("SELECT id FROM receipts WHERE status = 'PENDING' AND deletedAt IS NULL")
     suspend fun pendingIds(): List<Long>
 
+    /** Receipts whose download was given up, scanned after [since]. */
+    @Query("SELECT id FROM receipts WHERE status = 'FAILED' AND deletedAt IS NULL AND createdAt > :since")
+    suspend fun failedIds(since: Long): List<Long>
+
     @Query("UPDATE receipts SET status = :status WHERE id = :id")
     suspend fun setStatus(id: Long, status: ReceiptStatus)
 

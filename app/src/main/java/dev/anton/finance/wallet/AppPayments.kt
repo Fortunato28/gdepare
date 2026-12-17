@@ -29,7 +29,7 @@ interface AppPaymentParser {
 
 /** Every app payment source; a new one is a parser here plus a [PaymentSource] entry. */
 object AppPayments {
-    val parsers: List<AppPaymentParser> = listOf(BookingEmails, AnyGo, WoltEmails)
+    val parsers: List<AppPaymentParser> = listOf(BookingEmails, AnyGo, WoltEmails, GrabEmails)
     val packages: Set<String> = parsers.flatMap { it.packages }.toSet()
 
     fun parse(packageName: String, title: String?, text: String?, at: Long, settings: AppSettings): AppPayment? =
@@ -104,14 +104,8 @@ object AppPayments {
         private val total = Regex("""(?iu)^\s*(?:ukupno|укупно|total|итого|всего)\s*:?\s*$""", RegexOption.MULTILINE)
         private val credits = Regex("""(?iu)^\s*(?:krediti|кредити|credits|кредиты)\s*:?\s*\n?\s*-?\s*(?:[A-Z]{3}\s*)?(\d[\d.,]*)""", RegexOption.MULTILINE)
 
-        private fun clean(s: String) = s
-            .replace(Regex("[\u200B-\u200F\u2060\uFEFF\u034F\u00AD]"), "")
-            .replace(Regex("[ \t\u00A0]+"), " ")
-            .replace(Regex("\n\\s*\n+"), "\n")
-            .trim()
-
         override fun parse(title: String?, text: String?, at: Long): AppPayment? {
-            val body = clean(text ?: return null)
+            val body = cleanEmail(text ?: return null)
             if (!(title.orEmpty() + "\n" + body).contains("wolt", ignoreCase = true)) return null
             if (!delivered.containsMatchIn(body)) return null
             val id = orderId.find(body)?.groupValues?.get(1) ?: return null
@@ -133,4 +127,70 @@ object AppPayments {
             )
         }
     }
+
+    /**
+     * Grab e-receipt emails (rides, food, mart), as Gmail shows them (a real ride receipt, Thailand):
+     *   title: "Grab"
+     *   text:  "Your Grab E-Receipt\nGrabSUV (Airport)\nHope you enjoyed your ride!\nPicked up on 17 December 2026
+     *           \nBooking ID: A-A7AF…\nTotal Paid\n฿1,469\n… Breakdown\nFare\n1,406 …"
+     * The first "Total Paid" carries the currency (฿, RM, S$, ₱, Rp, ₫ or a code); the booking ID tells
+     * receipts apart. The email comes when the ride ends, about when the card is charged.
+     */
+    object GrabEmails : AppPaymentParser {
+        override val source = PaymentSource.GRAB_EMAIL
+        override val packages = BookingEmailParser.PACKAGES
+        private val header = Regex("""(?iu)\bgrab\s+e-?receipt\b""")
+        private val bookingId = Regex("""(?iu)\b(?:booking|order)\s+(?:id|code)\s*[:#]?\s*([A-Z0-9][A-Z0-9-]{5,})""")
+        private val totalPaid = Regex("""(?iu)\btotal\s+paid\b\s*:?\s*""")
+        private val symbols = mapOf(
+            "฿" to "THB", "RM" to "MYR", "S$" to "SGD", "SGD" to "SGD", "₱" to "PHP", "Rp" to "IDR",
+            "₫" to "VND", "US$" to "USD", "$" to "USD", "៛" to "KHR", "K" to "MMK",
+        )
+        private const val NUM = """\d[\d.,]*\d|\d"""
+        private val sym = symbols.keys.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) }
+        private val before = Regex("""^($sym|[A-Z]{3})\s?($NUM)""")
+        private val after = Regex("""^($NUM)\s?($sym|[A-Z]{3})(?![A-Za-z])""")
+
+        override fun parse(title: String?, text: String?, at: Long): AppPayment? {
+            val body = cleanEmail(text ?: return null)
+            if (!header.containsMatchIn(body)) return null
+            val total = totalPaid.find(body) ?: return null
+            val rest = body.substring(total.range.last + 1).take(30).trimStart()
+            val (currency, raw) = before.find(rest)?.let { (symbols[it.groupValues[1]] ?: it.groupValues[1]) to it.groupValues[2] }
+                ?: after.find(rest)?.let { (symbols[it.groupValues[2]] ?: it.groupValues[2]) to it.groupValues[1] }
+                ?: return null
+            val amount = Money.parse(raw)?.takeIf { it > 0 } ?: return null
+            val id = bookingId.find(body)?.groupValues?.get(1)
+            // The line after the heading names the service: "GrabSUV (Airport)", "GrabFood", "GrabMart"...
+            val service = body.lines().map { it.trim() }
+                .dropWhile { !header.containsMatchIn(it) }.drop(1).firstOrNull()
+                ?.takeIf { it.isNotEmpty() && it.length <= 60 && it.contains("grab", ignoreCase = true) }
+            val kind = (service.orEmpty() + "\n" + body.take(300)).lowercase()
+            val categories = when {
+                "food" in kind || "meal" in kind -> listOf("cafes_restaurants.food_delivery", "cafes_restaurants")
+                "mart" in kind -> listOf("groceries")
+                "express" in kind || "parcel" in kind || "delivery" in kind -> listOf("other")
+                else -> listOf("transport.taxi", "transport")
+            }
+            return AppPayment(
+                key = "grab:" + (id ?: at.toString()),
+                name = service ?: "Grab",
+                amount = amount,
+                currency = currency,
+                categoryKeys = categories,
+                source = ReceiptSource.EMAIL,
+                raw = listOfNotNull(title, body).joinToString("\n"),
+            )
+        }
+    }
+
+    /** Email text without invisible marks, runs of spaces and empty lines. */
+    fun cleanEmail(s: String) = s
+        .replace(Regex("[\u200B-\u200F\u2060\uFEFF\u034F\u00AD]"), "")
+        .replace(Regex("[ \t\u00A0]+"), " ")
+        .replace(Regex("\n\\s*\n+"), "\n")
+        .trim()
+
+    /** Grab's own app: its notifications are only logged for now, to learn which of them tell about a payment. */
+    const val GRAB_APP = "com.grabtaxi.passenger"
 }

@@ -35,6 +35,7 @@ class WalletListenerService : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName in AppPayments.packages) return onAppNotification(sbn)
+        if (sbn.packageName == AppPayments.GRAB_APP) return logGrab(sbn)
         onWalletNotification(sbn, catchUp = false)
     }
 
@@ -63,6 +64,23 @@ class WalletListenerService : NotificationListenerService() {
             }
         }
     }
+
+    /**
+     * Grab's own notifications are not read as payments yet: only kept in the app log (text only, the
+     * same text once), to learn which of them tell about a payment.
+     */
+    private fun logGrab(sbn: StatusBarNotification) {
+        val extras = sbn.notification.extras
+        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+        val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString()
+        if (title == null && text == null) return
+        val line = "Grab notification channel=${sbn.notification.channelId}: title=\"$title\" text=\"$text\""
+        if (line == lastGrab) return
+        lastGrab = line
+        AppLog.i(TAG, line)
+    }
+
+    private var lastGrab: String? = null
 
     /**
      * A notification of a mail app or another app that may tell about a payment (see [AppPayments]).

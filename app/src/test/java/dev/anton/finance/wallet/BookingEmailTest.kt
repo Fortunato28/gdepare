@@ -211,6 +211,71 @@ Podaci u vezi sa tvojom porudžbinom su prilogu imejla."""
         settings.readWoltEmails = true
     }
 
+    // A Grab ride receipt as Gmail shows it (made-up booking ID, passenger and places).
+    private val grab = """Your Grab E-Receipt
+GrabSUV (Airport)
+Hope you enjoyed your ride!
+Picked up on 17 December 2026
+Booking ID: A-TESTBOOKING01
+Total Paid
+฿1,469
+4.8
+Compliments for driver
+Breakdown
+Fare
+1,406
+Platform Fee
+20
+Foreign payment fee
+43
+Total Paid
+1,469
+Passenger
+Ana
+Profile
+PERSONAL
+Paid by
+4821
+1,469
+Got an issue? We've got your back.
+Your Trip
+39.76 km • 1 hour 28 mins
+Grab Pick-Up Point - Airport
+5:36PM
+Some Hotel
+7:04PM
+© Grab 2026"""
+
+    @Test
+    fun grabRideBecomesTaxi() = runBlocking {
+        val at = 1_797_509_066_209L
+        val id = repo.onAppNotification("com.google.android.gm", at, "Grab", grab, "g1")
+        assertNotNull(id)
+        val (source, total, currency, note) = query("SELECT source, totalAmount, currency, note FROM receipts WHERE id = $id")
+        assertEquals(ReceiptSource.EMAIL.name, source)
+        assertEquals("146900", total)
+        assertEquals("THB", currency)
+        assertEquals("GrabSUV (Airport)", note)
+        assertEquals("transport.taxi", query("SELECT c.stableKey FROM items i JOIN categories c ON c.id = i.categoryId WHERE i.receiptId = $id")[0])
+        assertEquals("grab:A-TESTBOOKING01", query("SELECT qrUrl FROM raw_receipts WHERE receiptId = $id")[0])
+        // Shown again: nothing new.
+        assertNull(repo.onAppNotification("com.google.android.gm", at + 5000, "Grab", grab, "g2"))
+        // Food and other countries' currencies.
+        val food = grab.replace("GrabSUV (Airport)", "GrabFood").replace("A-TESTBOOKING01", "A-TESTFOOD0002")
+            .replace("Hope you enjoyed your ride!", "Hope you enjoyed your meal!").replace("฿1,469", "RM 21.50")
+        val f = repo.onAppNotification("com.google.android.gm", at + 1, "Grab", food)!!
+        assertEquals(listOf("2150", "MYR"), query("SELECT totalAmount, currency FROM receipts WHERE id = $f"))
+        assertEquals("cafes_restaurants.food_delivery", query("SELECT c.stableKey FROM items i JOIN categories c ON c.id = i.categoryId WHERE i.receiptId = $f")[0])
+        val idr = grab.replace("A-TESTBOOKING01", "A-TESTIDR00003").replace("฿1,469", "Rp 117.500")
+        val i = repo.onAppNotification("com.google.android.gm", at + 2, "Grab", idr)!!
+        assertEquals(listOf("11750000", "IDR"), query("SELECT totalAmount, currency FROM receipts WHERE id = $i"))
+        // Other Grab emails (offers) and switched off: nothing.
+        assertNull(repo.onAppNotification("com.google.android.gm", at, "Grab", "50% off your next ride! Use code RIDE50"))
+        settings.readGrabEmails = false
+        assertNull(repo.onAppNotification("com.google.android.gm", at, "Grab", grab.replace("A-TESTBOOKING01", "A-OFF00000004")))
+        settings.readGrabEmails = true
+    }
+
     @Test
     fun walletNotificationSeenAgainOnReconnect() = runBlocking {
         val at = 1_796_415_540_061L

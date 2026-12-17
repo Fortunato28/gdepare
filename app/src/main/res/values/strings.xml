@@ -551,6 +551,8 @@
     <string name="source_wolt_text">“Order delivered” emails with the receipt become expenses in Food delivery: what you paid, without Wolt credits. Other emails are ignored and not stored.</string>
     <string name="source_grab">Grab emails</string>
     <string name="source_grab_text">Grab e-receipt emails (rides, GrabFood, GrabMart) become expenses: a ride in Taxi, food in Food delivery. Other emails are ignored and not stored.</string>
+    <string name="source_grab_app">Grab app</string>
+    <string name="source_grab_app_text">Grab’s “your card has been charged” notification becomes an expense at once; the e-receipt email then names it and picks its category. Other Grab notifications are not used.</string>
     <string name="payment_sources_sub">Google Wallet, Booking.com emails, AnyGo</string>
     <string name="sources_close">Close the notification once the expense is added</string>
     <string name="sources_close_text">For AnyGo and Booking.com emails: their notification goes away when GdePare has saved the expense (the email stays in your mailbox). Google Wallet has its own settings.</string>

@@ -61,7 +61,8 @@ enum class PaymentSource(
     BOOKING_EMAIL("🏨", 0xFF1E88E5, R.string.source_booking, R.string.source_booking_text),
     ANYGO("🚗", 0xFF43A047, R.string.source_anygo, R.string.source_anygo_text),
     WOLT_EMAIL("🛵", 0xFF00A5CF, R.string.source_wolt, R.string.source_wolt_text),
-    GRAB_EMAIL("🟢", 0xFF00B14F, R.string.source_grab, R.string.source_grab_text);
+    GRAB_EMAIL("🟢", 0xFF00B14F, R.string.source_grab, R.string.source_grab_text),
+    GRAB_APP("🟩", 0xFF00B14F, R.string.source_grab_app, R.string.source_grab_app_text);
 
     fun isOn(s: AppSettings) = when (this) {
         GOOGLE_WALLET -> s.readWallet
@@ -69,6 +70,7 @@ enum class PaymentSource(
         ANYGO -> s.readAnyGo
         WOLT_EMAIL -> s.readWoltEmails
         GRAB_EMAIL -> s.readGrabEmails
+        GRAB_APP -> s.readGrabApp
     }
 
     fun set(s: AppSettings, on: Boolean) = when (this) {
@@ -77,6 +79,7 @@ enum class PaymentSource(
         ANYGO -> s.readAnyGo = on
         WOLT_EMAIL -> s.readWoltEmails = on
         GRAB_EMAIL -> s.readGrabEmails = on
+        GRAB_APP -> s.readGrabApp = on
     }
 }
 

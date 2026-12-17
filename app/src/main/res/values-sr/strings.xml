@@ -566,6 +566,8 @@
     <string name="source_wolt_text">Мејлови „поруџбина је испоручена“ са рачуном постају трошкови у „Достава хране“: колико сте платили, без Wolt кредита. Остали мејлови се не читају и не чувају.</string>
     <string name="source_grab">Имејлови Grab</string>
     <string name="source_grab_text">Електронски рачуни Grab из поште (вожње, GrabFood, GrabMart) постају трошкови: вожња у „Такси”, храна у „Достава хране”. Остали имејлови се игноришу и не чувају.</string>
+    <string name="source_grab_app">Апликација Grab</string>
+    <string name="source_grab_app_text">Обавештење Grab „картица је задужена” одмах постаје трошак; затим му имејл са рачуном даје назив и категорију. Остала обавештења Grab се не користе.</string>
     <string name="payment_sources_sub">Google Wallet, Booking.com мејлови, AnyGo</string>
     <string name="sources_close">Затвори обавештење кад је трошак додат</string>
     <string name="sources_close_text">За AnyGo и Booking.com мејлове: обавештење нестаје кад GdePare сачува трошак (мејл остаје у сандучету). Google Wallet има своја подешавања.</string>

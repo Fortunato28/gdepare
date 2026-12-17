@@ -34,8 +34,8 @@ class WalletListenerService : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        if (sbn.packageName == AppPayments.GRAB_APP) logGrab(sbn)
         if (sbn.packageName in AppPayments.packages) return onAppNotification(sbn)
-        if (sbn.packageName == AppPayments.GRAB_APP) return logGrab(sbn)
         onWalletNotification(sbn, catchUp = false)
     }
 
@@ -66,10 +66,11 @@ class WalletListenerService : NotificationListenerService() {
     }
 
     /**
-     * Grab's own notifications are not read as payments yet: only kept in the app log (text only, the
-     * same text once), to learn which of them tell about a payment.
+     * Grab's order and payment notifications are kept in the app log (the same text once), to learn
+     * more of them; calls and chats with the driver are not.
      */
     private fun logGrab(sbn: StatusBarNotification) {
+        if (sbn.notification.channelId != "Transaction") return
         val extras = sbn.notification.extras
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
         val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString()

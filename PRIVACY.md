@@ -29,7 +29,7 @@ The network is used only for the following, and only for the job described.
 
 **Wolt receipt emails** are read the same way from mail app notifications: an "order delivered" email with the receipt becomes an expense (what was paid, without Wolt credits) and its text is stored locally. Other emails from Wolt and anyone else are ignored and not stored. Nothing is sent anywhere. Also switched in Settings → Payments from other apps.
 
-**Grab e-receipt emails** (rides, GrabFood, GrabMart) are read the same way: the "Total Paid" amount becomes an expense and the email text is stored locally. Notifications of the Grab app itself are written only to the app log on the phone (their title and text), to learn which of them tell about a payment. Nothing is sent anywhere. Also switched in Settings → Payments from other apps.
+**Grab e-receipt emails** (rides, GrabFood, GrabMart) are read the same way: the "Total Paid" amount becomes an expense and the email text is stored locally. Grab's own "your card has been charged" notification becomes an expense too (named and filed once the email comes). Its order and payment notifications are written to the app log on the phone (title and text, not calls or chats with the driver). Nothing is sent anywhere. Also switched in Settings → Payments from other apps.
 
 **The app log** (`files/logs` inside the app, up to about 1 MB) records what the app did in the background: downloads of receipts, the notification listener connecting, and the text of Google Wallet notifications it could not read as a payment. It stays on the phone and is never sent anywhere; it is not part of exports.
 

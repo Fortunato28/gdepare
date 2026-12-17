@@ -188,6 +188,46 @@ interface WalletDao {
     @Insert
     suspend fun insertRaw(raw: RawReceiptEntity): Long
 
+    /** Expenses made from an app's charge whose email also became an expense (same booking and amount). */
+    @Query(
+        "SELECT ra.id FROM raw_receipts a JOIN receipts ra ON ra.id = a.receiptId " +
+            "JOIN raw_receipts e ON e.qrUrl = a.qrUrl AND e.receiptId <> a.receiptId JOIN receipts re ON re.id = e.receiptId " +
+            "WHERE ra.source = 'APP' AND re.source = 'EMAIL' AND ra.deletedAt IS NULL AND re.deletedAt IS NULL " +
+            "AND ra.totalAmount = re.totalAmount AND ra.currency = re.currency",
+    )
+    suspend fun appEmailTwins(): List<Long>
+
+    @Query("UPDATE receipts SET deletedAt = :at WHERE id = :id AND deletedAt IS NULL")
+    suspend fun trashReceipt(id: Long, at: Long)
+
+    @Query("SELECT source FROM receipts WHERE id = :id")
+    suspend fun receiptSource(id: Long): String?
+
+    @Query("UPDATE receipts SET note = :name, source = :source WHERE id = :id AND source = 'APP'")
+    suspend fun renameAppExpense(id: Long, source: String, name: String)
+
+    /** The name always; the category only if I didn't choose it. */
+    @Query(
+        "UPDATE items SET name = :name, normalizedName = :normalized, " +
+            "categoryId = CASE WHEN categorySource IS NULL OR categorySource = 'AUTO' THEN COALESCE(:categoryId, categoryId) ELSE categoryId END, " +
+            "categorySource = CASE WHEN categorySource IS NULL OR categorySource = 'AUTO' THEN CASE WHEN :categoryId IS NULL THEN categorySource ELSE :categorySource END ELSE categorySource END " +
+            "WHERE receiptId = :id",
+    )
+    suspend fun renameAppItem(id: Long, name: String, normalized: String, categoryId: Long?, categorySource: String)
+
+    @Query("UPDATE raw_receipts SET responseBody = responseBody || :more WHERE receiptId = :id")
+    suspend fun appendRaw(id: Long, more: String)
+
+    /** An expense made from an app's charge notification takes the name and category its email gives. */
+    @Transaction
+    suspend fun completeAppExpense(
+        id: Long, source: String, name: String, normalized: String, categoryId: Long?, categorySource: String, raw: String,
+    ) {
+        renameAppItem(id, name, normalized, categoryId, categorySource)
+        renameAppExpense(id, source, name)
+        appendRaw(id, "\n\n" + raw)
+    }
+
     /** The expense, its one item and the email text it came from, together. */
     @Transaction
     suspend fun insertEmailExpense(receipt: ReceiptEntity, item: ItemEntity, raw: RawReceiptEntity): Long {

@@ -120,6 +120,11 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(KEY_READ_GRAB, true)
         set(v) = prefs.edit().putBoolean(KEY_READ_GRAB, v).apply()
 
+    /** Grab's own "your card has been charged" notifications become expenses. */
+    var readGrabApp: Boolean
+        get() = prefs.getBoolean(KEY_READ_GRAB_APP, true)
+        set(v) = prefs.edit().putBoolean(KEY_READ_GRAB_APP, v).apply()
+
     /** Notification when a card payment was linked to its receipt in an unusual way (part paid otherwise, hours apart). */
     var notifyUnusualLink: Boolean
         get() = prefs.getBoolean(KEY_NOTIFY_UNUSUAL, true)
@@ -136,6 +141,7 @@ class AppSettings(context: Context) {
         const val KEY_READ_ANYGO = "read_anygo"
         const val KEY_READ_WOLT = "read_wolt_emails"
         const val KEY_READ_GRAB = "read_grab_emails"
+        const val KEY_READ_GRAB_APP = "read_grab_app"
         const val KEY_READ_BOOKING = "read_booking_emails"
         const val KEY_NOTIFY_EMAIL = "notify_email_added"
         const val KEY_NOTIFY_UNUSUAL = "notify_unusual_link"

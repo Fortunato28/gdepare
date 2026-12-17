@@ -262,6 +262,7 @@ class AppContainer(private val context: Context) {
         appScope.launch {
             database.fetchDao().pendingIds().forEach { fetchScheduler.enqueue(it) }
             walletRepository.mergeDuplicates()
+            walletRepository.mergeAppDuplicates()
             walletRepository.matchAll()
             recurringRepository.createDue()
         }

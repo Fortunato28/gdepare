@@ -13,6 +13,8 @@ import dev.anton.finance.data.db.ReceiptType
 import dev.anton.finance.data.db.WalletDao
 import dev.anton.finance.data.db.WalletPaymentEntity
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class WalletRepository(
     private val dao: WalletDao,
@@ -107,10 +109,44 @@ class WalletRepository(
      */
     suspend fun onAppNotification(
         packageName: String, at: Long, title: String?, text: String?, notificationKey: String? = null,
+    ): Long? = appLock.withLock { addAppPayment(packageName, at, title, text, notificationKey) }
+
+    /**
+     * One at a time: on reconnecting, Grab's charge and its email are seen at the same moment, and both
+     * would find no expense for the booking yet.
+     */
+    private val appLock = Mutex()
+
+    /**
+     * Once at start: a booking that got two expenses (Grab's charge and its email at the same moment,
+     * before [appLock]) keeps the email's one; the other goes to Trash.
+     */
+    suspend fun mergeAppDuplicates() = appLock.withLock {
+        val twins = dao.appEmailTwins()
+        twins.forEach { dao.trashReceipt(it, clock()) }
+        if (twins.isNotEmpty()) matchAll()
+    }
+
+    private suspend fun addAppPayment(
+        packageName: String, at: Long, title: String?, text: String?, notificationKey: String?,
     ): Long? {
         val p = AppPayments.parse(packageName, title, text, at, settings) ?: return null
         val close = { if (notificationKey != null && settings.closeAppNotifications) closeNotification(notificationKey) }
-        if (dao.emailExpense(p.key, p.amount, p.currency) != null) { close(); return null }
+        val existing = dao.emailExpense(p.key, p.amount, p.currency)
+        if (existing != null) {
+            // Grab's charge came first; its e-receipt now tells what it was.
+            if (!p.provisional && dao.receiptSource(existing) == ReceiptSource.APP.name) {
+                startersReady()
+                val normalized = dev.anton.finance.fiscal.ItemNames.normalize(p.name)
+                val mine = dao.ruleFor(normalized)
+                val categoryId = mine ?: p.categoryKeys.firstNotNullOfOrNull { dao.categoryIdByKey(it) }
+                dao.completeAppExpense(
+                    existing, p.source.name, p.name, normalized, categoryId,
+                    if (mine != null) CategorySource.RULE.name else CategorySource.AUTO.name, p.raw,
+                )
+            }
+            close(); return null
+        }
         startersReady()
         val normalized = dev.anton.finance.fiscal.ItemNames.normalize(p.name)
         val mine = dao.ruleFor(normalized)

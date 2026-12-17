@@ -10,6 +10,9 @@ import dev.anton.finance.data.db.ReceiptSource
 import dev.anton.finance.data.db.Seed
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.async
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -274,6 +277,77 @@ Some Hotel
         settings.readGrabEmails = false
         assertNull(repo.onAppNotification("com.google.android.gm", at, "Grab", grab.replace("A-TESTBOOKING01", "A-OFF00000004")))
         settings.readGrabEmails = true
+    }
+
+    // A GrabFood receipt in Thai as Gmail shows it (made-up booking, passenger and address).
+    private val grabFood = """Your Grab E-Receipt
+${" "}
+ทานอาหารให้อร่อย!
+รวม
+฿ 1174
+วันที่   |  เวลา
+17 Dec 26 20:24 +0700
+ใบเสร็จรับเงิน
+รายละเอียดการเดินทาง
+GrabFood
+ชื่อผู้เดินทาง
+Ana
+รหัสการจอง
+A-TESTFOOD0009
+สถานที่เริ่มต้นการเดินทาง:
+Pizza Place - ถนนพระอาทิตย์ขึ้น
+สถานที่ปลายทาง:
+1/2, Some Road, Phuket, Thailand
+รูปแบบการชำระเงิน:
+Visa   4821
+รายละเอียด
+จำนวน:
+1x   Pepperoni Pizza
+฿ 380
+ค่าอาหาร
+฿ 1140
+ค่าจัดส่ง
+฿ 24
+รวม${"    "}
+฿ 1174"""
+
+    @Test
+    fun grabFoodInThai_afterGrabsChargeNotification() = runBlocking {
+        val at = 1_797_515_640_000L
+        // Grab's app tells about the charge first: an expense "Grab", not yet filed.
+        val id = repo.onAppNotification(AppPayments.GRAB_APP, at, null, "Your Visa 4821 has been charged THB 1,174.00 for booking A-TESTFOOD0009.", "a1")
+        assertNotNull(id)
+        assertEquals(listOf("APP", "117400", "THB", "Grab"), query("SELECT source, totalAmount, currency, note FROM receipts WHERE id = $id"))
+        // Its e-receipt names it and files it; no second expense.
+        assertNull(repo.onAppNotification("com.google.android.gm", at + 240_000, "Grab", grabFood, "g1"))
+        assertEquals(listOf("EMAIL", "117400", "Pizza Place"), query("SELECT source, totalAmount, note FROM receipts WHERE id = $id"))
+        assertEquals(listOf("Pizza Place", "cafes_restaurants.food_delivery"), query("SELECT i.name, c.stableKey FROM items i JOIN categories c ON c.id = i.categoryId WHERE i.receiptId = $id"))
+        assertEquals("1", query("SELECT COUNT(*) FROM receipts WHERE note = 'Pizza Place' OR note = 'Grab'")[0])
+        // The email alone (no charge notification) makes the expense too.
+        val other = repo.onAppNotification("com.google.android.gm", at + 1, "Grab", grabFood.replace("A-TESTFOOD0009", "A-TESTFOOD0010"))!!
+        assertEquals(listOf("EMAIL", "117400", "THB", "Pizza Place"), query("SELECT source, totalAmount, currency, note FROM receipts WHERE id = $other"))
+        // Charge seen after the email: nothing new.
+        assertNull(repo.onAppNotification(AppPayments.GRAB_APP, at + 2, null, "Your Visa 4821 has been charged THB 1,174.00 for booking A-TESTFOOD0010."))
+        // Other Grab notifications: nothing.
+        assertNull(repo.onAppNotification(AppPayments.GRAB_APP, at, "Grab", "Your order from Pizza Place is here!"))
+    }
+
+    @Test
+    fun grabChargeAndEmailAtTheSameMoment_oneExpense() = runBlocking {
+        val at = 1_797_515_640_000L
+        val charge = "Your Visa 4821 has been charged THB 1,174.00 for booking A-TESTFOOD0009."
+        listOf(
+            async(Dispatchers.Default) { repo.onAppNotification(AppPayments.GRAB_APP, at, null, charge) },
+            async(Dispatchers.Default) { repo.onAppNotification("com.google.android.gm", at, "Grab", grabFood) },
+        ).awaitAll()
+        assertEquals(listOf("1", "Pizza Place"), query("SELECT COUNT(*), MAX(note) FROM receipts WHERE deletedAt IS NULL"))
+        // Two expenses saved before this was handled: the charge's one goes to Trash at start.
+        val dup = repo.onAppNotification(AppPayments.GRAB_APP, at, null, charge.replace("0009", "0011"))!!
+        db.openHelper.writableDatabase.execSQL("INSERT INTO receipts (source, type, status, issuedAt, totalAmount, currency, note, createdAt) VALUES ('EMAIL', 'SALE', 'MANUAL', $at, 117400, 'THB', 'Pizza Place', $at)")
+        db.openHelper.writableDatabase.execSQL("INSERT INTO raw_receipts (receiptId, qrUrl, responseBody, fetchedAt) VALUES ((SELECT MAX(id) FROM receipts), 'grab:A-TESTFOOD0011', '', $at)")
+        repo.mergeAppDuplicates()
+        assertNotNull(query("SELECT deletedAt FROM receipts WHERE id = $dup")[0])
+        assertEquals("2", query("SELECT COUNT(*) FROM receipts WHERE deletedAt IS NULL")[0])
     }
 
     @Test

@@ -42,7 +42,8 @@ class OcrRepository(
         if (!engine.modelsReady() && !withContext(Dispatchers.IO) { engine.ensureModels() }) {
             return@withContext Outcome.NEEDS_DOWNLOAD
         }
-        val texts = files.flatMap { engine.recognize(it) }
+        val read = files.map { engine.recognizeWith(it) }
+        val texts = read.flatMap { it.texts }
         var draft = if (texts.isEmpty()) null else ReceiptTextParser.parse(texts, Time.today())
         if (draft != null) {
             dao.insert(
@@ -50,7 +51,7 @@ class OcrRepository(
                     receiptId = receiptId,
                     text = texts.joinToString("\n\n----\n\n"),
                     engine = OcrEngine.ENGINE,
-                    languages = OcrEngine.LANGUAGES.joinToString("+"),
+                    languages = read.flatMap { it.languages }.distinct().joinToString("+"),
                     total = draft.total,
                     currency = draft.currency,
                     date = draft.date?.let { Time.toEpochMillis(it, LocalTime.NOON) },

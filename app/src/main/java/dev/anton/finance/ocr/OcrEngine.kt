@@ -25,8 +25,11 @@ class OcrEngine(private val context: Context) {
     fun modelsReady(): Boolean = LANGUAGES.all { File(tessdata, "$it.traineddata").length() > MIN_MODEL_SIZE }
 
     /** Downloads missing language models. Returns false if something could not be downloaded. */
-    fun ensureModels(client: OkHttpClient = OkHttpClient.Builder().callTimeout(5, TimeUnit.MINUTES).build()): Boolean {
-        for (lang in LANGUAGES) {
+    fun ensureModels(
+        client: OkHttpClient = OkHttpClient.Builder().callTimeout(5, TimeUnit.MINUTES).build(),
+        languages: List<String> = LANGUAGES,
+    ): Boolean {
+        for (lang in languages) {
             val target = File(tessdata, "$lang.traineddata")
             if (target.length() > MIN_MODEL_SIZE) continue
             val tmp = File(tessdata, "$lang.traineddata.tmp")
@@ -49,13 +52,23 @@ class OcrEngine(private val context: Context) {
      * Two passes per photo: the page as is (automatic layout), and an adaptively binarised copy read as
      * one block of text. Together they recover amounts that one pass misreads (tested on real receipts).
      */
-    suspend fun recognize(photo: File): List<String> {
-        val bitmap = BitmapFactory.decodeFile(photo.path) ?: return emptyList()
+    suspend fun recognize(photo: File): List<String> = recognizeWith(photo).texts
+
+    /** The texts and the Tesseract languages they were read with. */
+    class Recognized(val texts: List<String>, val languages: List<String>)
+
+    /**
+     * A Thai receipt (told by what ML Kit reads of it: "VAT Included", a Buddhist-era date, THB...) is
+     * read with the Thai model instead of the Serbian ones; it is downloaded the first time (7.6 MB).
+     */
+    suspend fun recognizeWith(photo: File): Recognized {
+        val bitmap = BitmapFactory.decodeFile(photo.path) ?: return Recognized(emptyList(), LANGUAGES)
         // Pass 0: ML Kit (Latin). Its text goes first: it is the most reliable for digits and Latin names.
         val latin = runCatching { LatinTextReader().let { r -> r.read(bitmap).also { r.close() } } }.getOrDefault("")
+        val languages = if (ReceiptTextParser.thaiMarkers(latin) >= 2 && ensureModels(languages = THAI)) THAI else LANGUAGES
         val api = TessBaseAPI()
         try {
-            if (!api.init(baseDir.path, LANGUAGES.joinToString("+"), TessBaseAPI.OEM_LSTM_ONLY)) return emptyList()
+            if (!api.init(baseDir.path, languages.joinToString("+"), TessBaseAPI.OEM_LSTM_ONLY)) return Recognized(emptyList(), languages)
             api.pageSegMode = TessBaseAPI.PageSegMode.PSM_AUTO
             api.setImage(bitmap)
             val pass1 = api.utF8Text.orEmpty()
@@ -67,7 +80,7 @@ class OcrEngine(private val context: Context) {
             api.setImage(bin)
             val pass2 = api.utF8Text.orEmpty()
             listOf(pix, gray, bin).forEach { runCatching { it.recycle() } }
-            return listOf(latin, pass1, pass2).filter { it.isNotBlank() }
+            return Recognized(listOf(latin, pass1, pass2).filter { it.isNotBlank() }, languages)
         } finally {
             api.recycle()
             bitmap.recycle()
@@ -77,6 +90,7 @@ class OcrEngine(private val context: Context) {
     companion object {
         private const val TAG = "OcrEngine"
         val LANGUAGES = listOf("srp", "srp_latn", "eng")
+        val THAI = listOf("tha", "eng")
         const val ENGINE = "mlkit-latin + tesseract-5 lstm best"
         private const val MIN_MODEL_SIZE = 1_000_000L
         private const val MODEL_URL = "https://github.com/tesseract-ocr/tessdata_best/raw/main/%s.traineddata"

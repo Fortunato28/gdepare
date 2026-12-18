@@ -343,7 +343,8 @@ class AiCategorizer(
                     total = total,
                     currency = str(o["currency"])?.uppercase()?.takeIf { Regex("[A-Z]{3}").matches(it) },
                     date = str(o["date"])?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
-                    shop = str(o["shop"])?.take(120),
+                    shop = (dev.anton.finance.ocr.ReceiptTextParser.brand(listOfNotNull(str(o["shop"]), str(o["company"])).joinToString("\n"))
+                        ?: str(o["shop"]))?.take(120),
                     items = items,
                     time = str(o["time"])?.let { runCatching { LocalTime.parse(if (it.length == 5) "$it:00" else it) }.getOrNull() },
                     invoiceNumber = str(o["invoice"])?.take(80),
@@ -357,16 +358,21 @@ class AiCategorizer(
             You read a photo of a shop receipt (one receipt; several photos are parts of the same long
             receipt). Mostly Serbian fiscal receipts: Cyrillic or Latin, "Укупан износ" = total,
             "ПФР време" = date and time, the sales point is the line "<7 digits>-<name>" under the company.
+            Also receipts from other countries, e.g. Thai: "ยอดสุทธิ" = total paid, "ยอดรวม" = subtotal before
+            discounts, "ส่วนลด" = a discount, dates in the Buddhist era ("18/12/69" = 2569 BE = 2026-12-18).
             The paper may be crumpled or faded: read carefully, use the printed totals to check the items.
             Give:
             - shop: the sales point's name without the number code (e.g. "1006627-6775 Kadinjača" -> "Kadinjača"),
-              or the shop's brand if that is all there is; as printed, keep diacritics;
+              or the shop's brand if that is all there is; as printed, keep diacritics; a chain by the brand
+              customers know (a "CP ALL" / "7-11" receipt is "7-Eleven"), never an address or a city;
             - company: the company's name;
-            - date "YYYY-MM-DD" and time "HH:MM" of the purchase;
+            - date "YYYY-MM-DD" (Gregorian year) and time "HH:MM" of the purchase, as printed (local time);
             - invoice: the receipt number ("ПФР број рачуна", e.g. "WKBMSWKC-WKBMSWKC-138277"), only if fully readable;
             - total: the amount paid, as a decimal string with a dot ("174.99"); currency: ISO code ("RSD");
             - items: every product line with name as printed (without the tax label like "(Ђ)"), quantity,
-              unitPrice and total as decimal strings.
+              unitPrice and total as decimal strings; a name not in Latin or Cyrillic letters gets a short
+              English translation in brackets ("ซูชิโรลปูอัด (crab stick sushi roll)"), no other comments;
+              every discount line is an item too, with a negative total ("-4.00"), so the items add up to the total.
             Use null for anything you cannot read; never guess digits.
             Answer with JSON only: {"shop":..,"company":..,"date":..,"time":..,"invoice":..,"total":..,
             "currency":..,"items":[{"name":..,"quantity":..,"unitPrice":..,"total":..}]}

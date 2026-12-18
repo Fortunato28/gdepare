@@ -77,4 +77,68 @@ class ReceiptTextParserTest {
         assert(sport.shop == null || !sport.shop!!.contains("BHOG")) { sport.shop.toString() }
         assert(sport.items.single().name.contains("Creatine"))
     }
+
+    // A 7-Eleven receipt in Thailand as text recognition gives it (made-up numbers and products).
+    private val sevenEleven = """CP ALL,PTTOR ฉลองปิโตรเลียม(01234)(01234)
+TAX#0100000000001 (VAT Included)
+Vat Code 01234 POS#E000000000000001
+ใบเสร็จรับเงิน/ใบกำกับภาษีอย่างย่อ
+1 โค้กไม่มีน้ำตาล 2 ลิ 44.00
+1 เรดบูลโซดา 20.00
+2 ซูชิโรลปูอัด @27.00 54.00
+1 ข้าวปั้นแซลมอน 30.00
+ยอดรวม 148.00
+1 ส่วนลดเรดบูลโซดา_1 ด. 4.00
+ยอดสุทธิ 5 ชิ้น 144.00
+บัตรเครดิต 144.00
+400000xxxxxx0000
+R#0000000000P1 :0000000 18/12/69 20:44
+7-11PTTOR CHALONGPETRO
+CHALONG MUEANGPHUKET
+PHUKET
+VISA CARD
+DEC 18, 2026 20:45
+SALE"""
+
+    @Test
+    fun thaiSevenEleven() {
+        val d = ReceiptTextParser.parse(listOf(sevenEleven), LocalDate.of(2026, 12, 19))
+        assertEquals(14400L, d.total) // the net total, not the subtotal before the discount
+        assertEquals("THB", d.currency)
+        assertEquals(LocalDate.of(2026, 12, 18), d.date) // 2569 in the Buddhist era
+        assertEquals(java.time.LocalTime.of(20, 44), d.time)
+        assertEquals("7-Eleven", d.shop)
+        assertEquals(5, d.items.size)
+        assertEquals(listOf(4400L, 2000L, 5400L, 3000L, -400L), d.items.map { it.total })
+        assertEquals(2000L, d.items[2].quantity) // two sushi rolls
+        assertEquals(14400L, d.items.sumOf { it.total })
+    }
+
+    @Test
+    fun thaiSevenEleven_garbledLabels() {
+        // How Tesseract's Thai model really garbles it: "ยอดรวม" -> "ยจดราม", "ส่วนลด" -> "ส่จนลด",
+        // "ยอดสุทธิ" -> "vans", the "@" lost, a stray digit before a line.
+        val garbled = sevenEleven.replace("ยอดรวม", "ยจดราม").replace("1 ส่วนลด", "1 ส่จนลด").replace("ยอดสุทธิ", "vans")
+            .replace("@27.00", "27.00").replace("1 ข้าวปั้นแซลมอน", "3   1 ข้าวปั้นแซลมอน")
+        val d = ReceiptTextParser.parse(listOf(garbled), LocalDate.of(2026, 12, 19))
+        assertEquals(14400L, d.total)
+        assertEquals(listOf(4400L, 2000L, 5400L, 3000L, -400L), d.items.map { it.total })
+        assertEquals(listOf(1000L, 1000L, 2000L, 1000L, 1000L), d.items.map { it.quantity })
+    }
+
+    @Test
+    fun thaiMisreadAmountFixedByAnotherPass() {
+        // Tesseract read 20.00 as 26.00; ML Kit (another pass, digits only) read it right.
+        val misread = sevenEleven.replace("1 เรดบูลโซดา 20.00", "1 เรดบูลโซดา 26.00")
+        val mlKit = "44.00\n20.00\n54.00\n30.00\n148.00\n4.00\n144.00\n144.00"
+        val d = ReceiptTextParser.parse(listOf(mlKit, misread), LocalDate.of(2026, 12, 19))
+        assertEquals(14400L, d.total)
+        assertEquals(listOf(4400L, 2000L, 5400L, 3000L, -400L), d.items.map { it.total })
+    }
+
+    @Test
+    fun serbianAmount711IsNotSevenEleven() {
+        val d = ReceiptTextParser.parse(listOf("1238717-272 Maxi\nПФР време 01.12.2026\nУкупан износ 7-11\nMleko 711,00"), LocalDate.of(2026, 12, 19))
+        assert(d.shop != "7-Eleven") { d.shop.toString() }
+    }
 }

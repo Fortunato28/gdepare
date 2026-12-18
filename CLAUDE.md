@@ -10,7 +10,7 @@ An Android expense tracker built around Serbian fiscal receipts. Start with [doc
 - **If installing fails** with `INSTALL_FAILED_UPDATE_INCOMPATIBLE` or a signature error, stop and ask. Never uninstall to make it install.
 
 ## Conventions
-- Money is `Long` in hundredths, quantity `Long` in thousandths, time UTC epoch millis shown in Europe/Belgrade. Parse decimals with `BigDecimal`.
+- Money is `Long` in hundredths, quantity `Long` in thousandths, time UTC epoch millis shown in the phone's time zone (`Time.ZONE`; unit tests run in Europe/Belgrade). Parse decimals with `BigDecimal`.
 - Strings are in en, ru and sr (Cyrillic). Regenerate sr-Latn with `python3 tools/gen_sr_latn.py`.
 - Amounts on screen use `Modifier.privateAmount()`. New notification kinds get a switch in Settings → Notifications. New network uses go into PRIVACY.md and the About screen.
 - Cyrillic regexes use `(?iu)`.

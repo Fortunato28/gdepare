@@ -8,9 +8,12 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** All stored times are UTC epoch millis; everything is displayed in Belgrade time. */
+/**
+ * All stored times are UTC epoch millis; everything is displayed in the phone's time zone, so that
+ * abroad a payment shows the local time (a Grab ride in Phuket at 17:05, not 11:05 Belgrade time).
+ */
 object Time {
-    val ZONE: ZoneId = ZoneId.of("Europe/Belgrade")
+    val ZONE: ZoneId get() = ZoneId.systemDefault()
 
     /** The app's language (per-app language setting, else the phone's). */
     fun locale(): Locale = Locale.getDefault()
@@ -39,7 +42,7 @@ object Time {
     fun formatTime(epochMillis: Long): String =
         timeFormat.format(Instant.ofEpochMilli(epochMillis).atZone(ZONE))
 
-    /** Epoch millis for [date] at [time], both in Belgrade time. */
+    /** Epoch millis for [date] at [time], both in the phone's time zone. */
     fun toEpochMillis(date: LocalDate, time: LocalTime): Long =
         date.atTime(time).atZone(ZONE).toInstant().toEpochMilli()
 

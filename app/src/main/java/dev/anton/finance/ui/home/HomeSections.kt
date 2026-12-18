@@ -61,7 +61,7 @@ fun ReceiptListRow.signedAmount(): Long {
 }
 
 /**
- * Groups rows (already sorted newest first) into months and days in Belgrade time.
+ * Groups rows (already sorted newest first) into months and days in the phone's time zone.
  * With [main] set, every day and month also gets a total converted to the main currency.
  */
 fun buildSections(

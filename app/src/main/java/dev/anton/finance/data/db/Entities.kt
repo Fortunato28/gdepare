@@ -10,7 +10,7 @@ import androidx.room.PrimaryKey
 // - Money: Long in minor units, always 1/100 of the currency unit (1 RSD = 100 para).
 //   Never Float/Double.
 // - Quantity: Long in thousandths (1 pc = 1000).
-// - Time: UTC epoch millis. Shown in Europe/Belgrade.
+// - Time: UTC epoch millis. Shown in the phone's time zone.
 
 /** A company, identified by its tax number (PIB). */
 @Entity(

@@ -85,7 +85,7 @@ data class Stats(
     val accounts: List<Share>,
     val cashVsCard: List<Pair<String, Long>>,
     val weekdays: List<Long>,
-    /** Spending by day of week (Mon..Sun) × hour (0..23), Belgrade time; recurring expenses left out (their time is made up). */
+    /** Spending by day of week (Mon..Sun) × hour (0..23), local time; recurring expenses left out (their time is made up). */
     val weekHours: List<List<Long>> = List(7) { List(24) { 0L } },
     val vat: Long,
     val biggest: List<BigPurchase>,

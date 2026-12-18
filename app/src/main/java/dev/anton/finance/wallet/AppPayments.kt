@@ -147,10 +147,10 @@ object AppPayments {
         override val source = PaymentSource.GRAB_EMAIL
         override val packages = BookingEmailParser.PACKAGES
         private val header = Regex("""(?iu)\bgrab\s+e-?receipt\b""")
-        private val bookingId = Regex("""(?iu)(?:\b(?:booking|order)\s+(?:id|code)|รหัสการจอง)\s*[:#]?\s*(A-[A-Z0-9]{6,}|[A-Z0-9][A-Z0-9-]{5,})""")
+        private val bookingId = Regex("""(?iu)(?:(?:booking|order)\s+(?:id|code)|รหัสการจอง)\s*[:#]?\s*(A-[A-Z0-9]{6,}|[A-Z0-9][A-Z0-9-]{5,})""")
         private val totalLine = Regex("""(?imu)^\s*(?:total\s+paid|total|รวม|ยอดรวม|ยอดชำระ)\s*:?\s*$""")
         private val totalInline = Regex("""(?iu)\btotal\s+paid\b\s*:?\s*""")
-        private val serviceLine = Regex("""^(?:Just)?Grab[A-Za-z]*(?:\s*\([^)]{1,30}\))?$""")
+        private val serviceLine = Regex("""^(?:JustGrab|Grab[A-Za-z]+)(?:\s*\([^)]{1,30}\))?$""")
         private val venueLabel = Regex("""(?imu)^\s*(?:สถานที่เริ่มต้นการเดินทาง|pick-?up location|picked up from|restaurant|ordered from|merchant)\s*:?\s*$""")
 
         override fun parse(title: String?, text: String?, at: Long): AppPayment? {
@@ -160,8 +160,12 @@ object AppPayments {
             val (currency, amount) = GrabAmounts.find(body.substring(total.range.last + 1).take(30).trimStart()) ?: return null
             val id = bookingId.find(body)?.groupValues?.get(1)
             val lines = body.lines().map { it.trim() }
-            // The service: "GrabSUV (Airport)", "GrabFood", "GrabMart"...
+            // The service: "GrabSUV (Airport)", "GrabFood", "GrabMart"... or the line under the heading
+            // ("Standard Bike"; Gmail may glue the next line to it: "Standard BikeBooking ID: A-…").
             val service = lines.firstOrNull { serviceLine.matches(it) && !header.containsMatchIn(it) }
+                ?: lines.dropWhile { !header.containsMatchIn(it) }.drop(1).firstOrNull { it.isNotEmpty() }
+                    ?.let { Regex("""(?i)(?:booking|order)\s+(?:id|code).*$""").replace(it, "").trim() }
+                    ?.takeIf { it.isNotEmpty() && it.length <= 40 && '!' !in it && ':' !in it && it.none(Char::isDigit) }
             val kind = (service.orEmpty() + "\n" + body.take(300)).lowercase()
             val food = "food" in kind || "meal" in kind || "อาหาร" in kind
             val categories = when {
@@ -176,7 +180,7 @@ object AppPayments {
             }?.substringBefore(" - ")?.trim()?.take(80)?.ifEmpty { null }
             return AppPayment(
                 key = "grab:" + (id ?: at.toString()),
-                name = venue ?: service ?: "Grab",
+                name = venue ?: service?.let { if (it.contains("grab", ignoreCase = true)) it else "Grab $it" } ?: "Grab",
                 amount = amount,
                 currency = currency,
                 categoryKeys = categories,

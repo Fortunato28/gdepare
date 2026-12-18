@@ -272,6 +272,19 @@ Some Hotel
         val idr = grab.replace("A-TESTBOOKING01", "A-TESTIDR00003").replace("฿1,469", "Rp 117.500")
         val i = repo.onAppNotification("com.google.android.gm", at + 2, "Grab", idr)!!
         assertEquals(listOf("11750000", "IDR"), query("SELECT totalAmount, currency FROM receipts WHERE id = $i"))
+        // A bike, its "Booking ID" glued to the service line by Gmail; Grab's charge after it adds nothing.
+        val bike = grab.replace("GrabSUV (Airport)\nHope you enjoyed your ride!\nPicked up on 17 December 2026\nBooking ID: A-TESTBOOKING01", "Standard BikeBooking ID: A-TESTBIKE0005").replace("฿1,469", "฿39")
+        val b = repo.onAppNotification("com.google.android.gm", at + 3, "Grab", bike)!!
+        assertEquals(listOf("Grab Standard Bike", "3900"), query("SELECT note, totalAmount FROM receipts WHERE id = $b"))
+        assertEquals("grab:A-TESTBIKE0005", query("SELECT qrUrl FROM raw_receipts WHERE receiptId = $b")[0])
+        assertNull(repo.onAppNotification(AppPayments.GRAB_APP, at + 4, null, "Your Visa 4821 has been charged THB 39.00 for booking A-TESTBIKE0005."))
+        // Saved before the parser knew it (no name, a made-up key) and the charge again: repaired at start.
+        db.openHelper.writableDatabase.execSQL("UPDATE receipts SET note = 'Grab' WHERE id = $b")
+        db.openHelper.writableDatabase.execSQL("UPDATE raw_receipts SET qrUrl = 'grab:123' WHERE receiptId = $b")
+        val charge = repo.onAppNotification(AppPayments.GRAB_APP, at + 4, null, "Your Visa 4821 has been charged THB 39.00 for booking A-TESTBIKE0005.")!!
+        repo.mergeAppDuplicates()
+        assertEquals(listOf("Grab Standard Bike", null), query("SELECT note, deletedAt FROM receipts WHERE id = $b"))
+        assertNotNull(query("SELECT deletedAt FROM receipts WHERE id = $charge")[0])
         // Other Grab emails (offers) and switched off: nothing.
         assertNull(repo.onAppNotification("com.google.android.gm", at, "Grab", "50% off your next ride! Use code RIDE50"))
         settings.readGrabEmails = false

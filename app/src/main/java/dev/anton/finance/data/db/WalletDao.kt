@@ -197,6 +197,18 @@ interface WalletDao {
     )
     suspend fun appEmailTwins(): List<Long>
 
+    @Query(
+        "SELECT r.id AS id, w.qrUrl AS `key`, r.note AS name, w.responseBody AS raw FROM raw_receipts w " +
+            "JOIN receipts r ON r.id = w.receiptId WHERE w.qrUrl LIKE 'grab:%' AND r.source = 'EMAIL' AND r.deletedAt IS NULL",
+    )
+    suspend fun grabEmailExpenses(): List<StoredAppExpense>
+
+    @Query("UPDATE raw_receipts SET qrUrl = :key WHERE receiptId = :id")
+    suspend fun setRawKey(id: Long, key: String)
+
+    @Query("UPDATE receipts SET note = :name WHERE id = :id")
+    suspend fun renameEmailExpense(id: Long, name: String)
+
     @Query("UPDATE receipts SET deletedAt = :at WHERE id = :id AND deletedAt IS NULL")
     suspend fun trashReceipt(id: Long, at: Long)
 
@@ -265,3 +277,6 @@ data class FiscalCandidate(
 )
 
 data class ReceiptBrief(val totalAmount: Long?, val at: Long, val currency: String, val storeName: String?, val note: String?)
+
+/** An expense made from an app's email, with the key and text it was read from. */
+data class StoredAppExpense(val id: Long, val key: String, val name: String?, val raw: String?)

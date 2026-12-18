@@ -69,6 +69,8 @@ android {
     testOptions {
         // Migration tests run on the PC under Robolectric, never on the phone.
         unitTests.isIncludeAndroidResources = true
+        // Times are shown in the phone's time zone; tests expect Belgrade's, on any machine.
+        unitTests.all { it.systemProperty("user.timezone", "Europe/Belgrade") }
     }
 
     sourceSets {

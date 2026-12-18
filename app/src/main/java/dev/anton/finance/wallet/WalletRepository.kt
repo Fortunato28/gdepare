@@ -122,6 +122,17 @@ class WalletRepository(
      * before [appLock]) keeps the email's one; the other goes to Trash.
      */
     suspend fun mergeAppDuplicates() = appLock.withLock {
+        // Grab emails read before the parser knew a ride's service or a glued "Booking ID" line: their
+        // booking and name, read again from the stored email.
+        for (e in dao.grabEmailExpenses()) {
+            val p = AppPayments.GrabEmails.parse(null, e.raw, 0) ?: continue
+            if (p.key != e.key && p.key != "grab:0") dao.setRawKey(e.id, p.key)
+            if (e.name == "Grab" && p.name != "Grab") {
+                val normalized = dev.anton.finance.fiscal.ItemNames.normalize(p.name)
+                dao.renameAppItem(e.id, p.name, normalized, null, CategorySource.AUTO.name)
+                dao.renameEmailExpense(e.id, p.name)
+            }
+        }
         val twins = dao.appEmailTwins()
         twins.forEach { dao.trashReceipt(it, clock()) }
         if (twins.isNotEmpty()) matchAll()

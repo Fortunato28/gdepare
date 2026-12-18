@@ -8,7 +8,7 @@ Everything is a **receipt with items**. A scanned fiscal receipt, a photo read b
 
 - Money is `Long` in hundredths (1 RSD = 100). Never `Float`/`Double`. Amounts from JSON go through `BigDecimal`.
 - Quantity is `Long` in thousandths.
-- Time is UTC epoch millis, shown in `Europe/Belgrade`.
+- Time is UTC epoch millis, shown in the phone's time zone (`Time.ZONE`).
 - Raw data is always kept (`raw_receipts`: QR URL and the full server response; `ocr_results`: recognised text; `wallet_payments`: notification text), so a parser fix can re-read old receipts.
 - Deleting is soft (`receipts.deletedAt`, the Trash screen).
 - Exchange rates are stored per day (`exchange_rates`, units per 1 EUR as a decimal string). Conversion happens only when showing; stored amounts never change.

@@ -61,7 +61,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AutoMigration(from = 15, to = 16),
         // v17: products.place, catalog_outbox.place (answers that depend on the kind of place).
         AutoMigration(from = 16, to = 17, spec = Migration16To17::class),
-        // v18: items.notMine (paid for someone else, left out of statistics).
+        // v18: items.notMine (paid for someone else; a mark for later analyses).
         AutoMigration(from = 17, to = 18),
     ],
 )

@@ -348,7 +348,8 @@ fun ReceiptScreen(
                                         stringResource(R.string.not_mine_mark),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.tertiary,
-                                    ) else Text(
+                                    )
+                                    Text(
                                         item.categoryName?.let {
                                             // Guessed automatically: tap to correct (that becomes a rule).
                                             if (item.categorySource == dev.anton.finance.data.db.CategorySource.AUTO) {

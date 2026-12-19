@@ -598,6 +598,6 @@
     <string name="start_balance_hint">Koliko je sada tamo. Dalji troškovi se oduzimaju od toga.</string>
     <string name="not_mine_button">🫂 Nije moje</string>
     <string name="mine_after_all">Ipak moje</string>
-    <string name="not_mine_hint">Platio sam za drugog (jelo prijatelja): novac je potrošen, ali ne ulazi u statistiku.</string>
-    <string name="not_mine_mark">🫂 nije moje · nije u statistici</string>
+    <string name="not_mine_hint">Platio sam za drugog (jelo prijatelja): računa se kao i obično, samo sa oznakom „nije moje“.</string>
+    <string name="not_mine_mark">🫂 nije moje</string>
 </resources>

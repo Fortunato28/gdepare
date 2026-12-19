@@ -583,6 +583,6 @@
     <string name="start_balance_hint">How much is there now. Expenses from now on are taken from it.</string>
     <string name="not_mine_button">🫂 Not mine</string>
     <string name="mine_after_all">Mine after all</string>
-    <string name="not_mine_hint">Paid for someone else (a friend\'s dish): still counts as money spent, but left out of statistics.</string>
-    <string name="not_mine_mark">🫂 not mine · not in statistics</string>
+    <string name="not_mine_hint">Paid for someone else (a friend\'s dish): counts as usual, just marked as not mine.</string>
+    <string name="not_mine_mark">🫂 not mine</string>
 </resources>

@@ -27,7 +27,7 @@ data class StatItemRow(
 
 @Dao
 interface StatsDao {
-    /** Every item (except those paid for someone else) of every receipt not in the trash (statistics filter periods in memory). */
+    /** Every item of every receipt not in the trash (statistics filter periods in memory). */
     @Query(
         """
         SELECT i.receiptId, COALESCE(r.issuedAt, r.createdAt) AS at, i.name, i.normalizedName, i.quantity,
@@ -37,7 +37,7 @@ interface StatsDao {
         JOIN receipts r ON r.id = i.receiptId
         LEFT JOIN stores s ON s.id = r.storeId
         LEFT JOIN merchants m ON m.id = s.merchantId
-        WHERE r.deletedAt IS NULL AND i.notMine = 0
+        WHERE r.deletedAt IS NULL
         """,
     )
     fun observeItems(): Flow<List<StatItemRow>>

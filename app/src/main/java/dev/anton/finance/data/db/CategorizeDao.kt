@@ -110,7 +110,7 @@ interface CategorizeDao {
         SELECT i.normalizedName AS normalizedName, MIN(i.name) AS name, COUNT(*) AS count,
                SUM(i.totalAmount) AS total, MIN(r.currency) AS currency
         FROM items i JOIN receipts r ON r.id = i.receiptId
-        WHERE i.categoryId IS NULL AND i.normalizedName IS NOT NULL AND r.deletedAt IS NULL AND i.notMine = 0
+        WHERE i.categoryId IS NULL AND i.normalizedName IS NOT NULL AND r.deletedAt IS NULL
         GROUP BY i.normalizedName
         ORDER BY count DESC, total DESC
         """,
@@ -120,21 +120,14 @@ interface CategorizeDao {
     @Query(
         """
         SELECT COUNT(DISTINCT i.normalizedName) FROM items i JOIN receipts r ON r.id = i.receiptId
-        WHERE i.categoryId IS NULL AND i.normalizedName IS NOT NULL AND r.deletedAt IS NULL AND i.notMine = 0
+        WHERE i.categoryId IS NULL AND i.normalizedName IS NOT NULL AND r.deletedAt IS NULL
         """,
     )
     fun observeUncategorizedCount(): Flow<Int>
 
-    /** "Not mine": paid for someone else, left out of statistics (and of "needs a category"). */
+    /** "Not mine": paid for someone else (a friend's dish). Only a mark: spending and statistics stay the same. */
     @Query("UPDATE items SET notMine = :notMine WHERE id = :itemId")
     suspend fun setNotMine(itemId: Long, notMine: Boolean)
-
-    /** From the Uncategorized list: every still uncategorized item with this name is not mine. */
-    @Query(
-        "UPDATE items SET notMine = 1 WHERE normalizedName = :normalizedName AND categoryId IS NULL " +
-            "AND receiptId IN (SELECT id FROM receipts WHERE deletedAt IS NULL)",
-    )
-    suspend fun notMineByName(normalizedName: String)
 
     @Query(
         """
@@ -151,7 +144,7 @@ interface CategorizeDao {
             "(SELECT COUNT(*) FROM items x WHERE x.receiptId = i.receiptId) AS itemCount, i.receiptId, " +
             "(r.status IN ('FETCHED', 'RECOGNIZED') OR (r.status = 'MANUAL' AND r.source IN ('CAMERA', 'GALLERY'))) AS fiscal " +
             "FROM items i JOIN receipts r ON r.id = i.receiptId " +
-            "WHERE i.categoryId IS NULL AND r.deletedAt IS NULL AND i.notMine = 0",
+            "WHERE i.categoryId IS NULL AND r.deletedAt IS NULL",
     )
     suspend fun uncategorizedItems(): List<ItemToCategorize>
 

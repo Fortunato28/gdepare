@@ -177,7 +177,10 @@ data class ItemEntity(
     val vatRateBp: Int? = null,
     val categoryId: Long? = null,
     val categorySource: CategorySource? = null,
-    /** Paid for someone else (a friend's dish): the money is spent, but it is left out of statistics. */
+    /**
+     * Paid for someone else (a friend's dish): only a mark. Spending and statistics count it as usual;
+     * analyses of what I eat or use (nutrition later) skip it.
+     */
     @androidx.room.ColumnInfo(defaultValue = "0") val notMine: Boolean = false,
 )
 

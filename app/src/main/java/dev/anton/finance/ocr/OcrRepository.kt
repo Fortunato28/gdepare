@@ -99,6 +99,34 @@ class OcrRepository(
     }
 
     /**
+     * Receipts already read from photos whose product names are in a script the user may not read and
+     * that the AI has not read since: the AI reads them once, and only the names change (amounts, the
+     * user's categories and rules stay). Returns how many receipts got new names.
+     */
+    suspend fun translateNames(): Int = withContext(Dispatchers.Default) {
+        var renamed = 0
+        for (id in dao.photoReceipts()) {
+            val items = dao.itemNames(id)
+            val foreign = items.any { foreignName(it.name) }
+            if (!foreign || dao.latest(id)?.engine?.startsWith(AI_ENGINE_PREFIX) != false) continue
+            val files = dao.photos(id).map { photos.file(it) }
+            val ai = readWithAi(files, false) ?: break // no AI, paused or offline: try next time
+            dao.insert(
+                OcrResultEntity(
+                    receiptId = id, text = ai.answer, engine = AI_ENGINE_PREFIX + (ai.model ?: "?"), languages = "",
+                    total = ai.draft.total, currency = ai.draft.currency, date = null, shop = ai.draft.shop, createdAt = clock(),
+                ),
+            )
+            val names = namesByAmount(items.map { it.totalAmount }, ai.draft.items) ?: continue
+            items.zip(names).forEach { (item, name) ->
+                if (name != item.name) dao.renameItem(item.id, name, dev.anton.finance.fiscal.ItemNames.normalize(name))
+            }
+            renamed++
+        }
+        renamed
+    }
+
+    /**
      * An expense already saved for the same receipt: same amount and day, and the same receipt number,
      * or the same time, or (for receipts read from photos) the same shop.
      */
@@ -125,11 +153,13 @@ class OcrRepository(
         }
 
         /** Some product name has letters that are neither Latin nor Cyrillic (Thai, Chinese…). */
-        fun foreignNames(d: ReceiptDraft): Boolean = d.items.any { item ->
-            item.name.any { c ->
-                c.isLetter() && Character.UnicodeScript.of(c.code).let {
-                    it != Character.UnicodeScript.LATIN && it != Character.UnicodeScript.CYRILLIC
-                }
+        fun foreignNames(d: ReceiptDraft): Boolean = d.items.any { foreignName(it.name) }
+
+        /** Letters other than Latin and Cyrillic, and not already followed by an English name. */
+        fun foreignName(name: String): Boolean {
+            val firstLetter = name.firstOrNull { it.isLetter() } ?: return false
+            return Character.UnicodeScript.of(firstLetter.code).let {
+                it != Character.UnicodeScript.LATIN && it != Character.UnicodeScript.CYRILLIC
             }
         }
 
@@ -140,10 +170,21 @@ class OcrRepository(
          */
         fun withNamesFrom(offline: ReceiptDraft, ai: ReceiptDraft): ReceiptDraft {
             if (goodEnough(ai) && ai.total == offline.total) return ai
-            val sameAmounts = ai.items.size == offline.items.size &&
-                ai.items.zip(offline.items).all { (a, b) -> a.total == b.total }
-            if (!sameAmounts) return offline
-            return offline.copy(items = offline.items.zip(ai.items).map { (o, a) -> o.copy(name = a.name) })
+            val names = namesByAmount(offline.items.map { it.total }, ai.items) ?: return offline
+            return offline.copy(items = offline.items.zip(names).map { (o, n) -> o.copy(name = n) })
+        }
+
+        /**
+         * The AI's name for each of the phone's products, matched by amount in order (each AI line used
+         * once); null unless every product found one.
+         */
+        fun namesByAmount(totals: List<Long>, ai: List<DraftItem>): List<String>? {
+            val used = BooleanArray(ai.size)
+            return totals.map { t ->
+                val i = ai.indices.firstOrNull { !used[it] && ai[it].total == t } ?: return null
+                used[i] = true
+                ai[i].name
+            }
         }
 
         private fun norm(s: String?) = s?.lowercase()?.filter { it.isLetterOrDigit() }?.takeIf { it.length >= 3 }

@@ -43,4 +43,12 @@ class ForeignNamesTest {
         val ai = draft(item("drinking water", 1500)).copy(total = 5000)
         assertSame(offline, OcrRepository.withNamesFrom(offline, ai))
     }
+
+    @Test
+    fun namesMatchedByAmountEvenWhenTheAiSplitsLinesDifferently() {
+        val ai = listOf(item("snack (ขนม)", 3500), item("water (น้ำ)", 1500), item("extra", 999))
+        assertEquals(listOf("water (น้ำ)", "snack (ขนม)"), OcrRepository.namesByAmount(listOf(1500, 3500), ai))
+        assertEquals(null, OcrRepository.namesByAmount(listOf(1500, 1500), ai))
+        assertFalse(OcrRepository.foreignName("water (น้ำ)"))
+    }
 }

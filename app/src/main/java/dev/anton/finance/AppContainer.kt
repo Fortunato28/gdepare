@@ -265,6 +265,7 @@ class AppContainer(private val context: Context) {
             walletRepository.mergeAppDuplicates()
             walletRepository.matchAll()
             recurringRepository.createDue()
+            if (runCatching { ocrRepository.translateNames() }.getOrDefault(0) > 0) runCatching { autoCategorizer.run() }
         }
         RecurringWorker.schedule(WorkManager.getInstance(context))
         dev.anton.finance.storage.PhotoCleanupWorker.schedule(WorkManager.getInstance(context))

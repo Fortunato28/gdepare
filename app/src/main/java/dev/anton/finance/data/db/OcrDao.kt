@@ -43,6 +43,24 @@ interface OcrDao {
     @Query("UPDATE receipts SET deletedAt = :now WHERE id = :id")
     suspend fun trash(id: Long, now: Long)
 
+    /** Confirmed or applied receipts read from photos, newest first: candidates for English names. */
+    @Query(
+        "SELECT id FROM receipts WHERE deletedAt IS NULL AND source IN ('CAMERA', 'GALLERY') " +
+            "AND status IN ('RECOGNIZED', 'MANUAL') ORDER BY id DESC",
+    )
+    suspend fun photoReceipts(): List<Long>
+
+    @Query("SELECT id, name, totalAmount FROM items WHERE receiptId = :receiptId ORDER BY position")
+    suspend fun itemNames(receiptId: Long): List<NamedItem>
+
+    /** New name for a product; a category GdePare chose is dropped so it is decided again by the new name. */
+    @Query(
+        "UPDATE items SET name = :name, normalizedName = :normalized, " +
+            "categoryId = CASE WHEN categorySource = 'AUTO' THEN NULL ELSE categoryId END, " +
+            "categorySource = CASE WHEN categorySource = 'AUTO' THEN NULL ELSE categorySource END WHERE id = :id",
+    )
+    suspend fun renameItem(id: Long, name: String, normalized: String)
+
     /** The same receipt photographed again: its photos and readings join [into]; the copy goes to the trash. */
     @Transaction
     suspend fun mergeInto(from: Long, into: Long, now: Long) {
@@ -51,6 +69,8 @@ interface OcrDao {
         trash(from, now)
     }
 }
+
+data class NamedItem(val id: Long, val name: String, val totalAmount: Long)
 
 data class SameReceiptCandidate(
     val id: Long,

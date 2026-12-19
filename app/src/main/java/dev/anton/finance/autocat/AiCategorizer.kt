@@ -370,8 +370,9 @@ class AiCategorizer(
             - invoice: the receipt number ("ПФР број рачуна", e.g. "WKBMSWKC-WKBMSWKC-138277"), only if fully readable;
             - total: the amount paid, as a decimal string with a dot ("174.99"); currency: ISO code ("RSD");
             - items: every product line with name as printed (without the tax label like "(Ђ)"), quantity,
-              unitPrice and total as decimal strings; a name not in Latin or Cyrillic letters gets a short
-              English translation in brackets ("ซูชิโรลปูอัด (crab stick sushi roll)"), no other comments;
+              unitPrice and total as decimal strings; a name not in Latin or Cyrillic letters is given as a short
+              English translation with the printed name in brackets ("crab stick sushi roll (ซูชิโรลปูอัด)"),
+              no other comments;
               every discount line is an item too, with a negative total ("-4.00"), so the items add up to the total.
             Use null for anything you cannot read; never guess digits.
             Answer with JSON only: {"shop":..,"company":..,"date":..,"time":..,"invoice":..,"total":..,

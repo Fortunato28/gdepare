@@ -64,6 +64,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anton.finance.R
+import kotlinx.coroutines.launch
 import dev.anton.finance.data.db.ReceiptListRow
 import dev.anton.finance.data.db.ReceiptSource
 import dev.anton.finance.data.db.ReceiptStatus
@@ -205,8 +206,20 @@ fun HomeScreen(
                     )
                 }
             } else {
+                val shownSections = state.sections.filter { it.month == state.currentMonth }
+                // Always open at the newest expense: when the app comes to the front, and when a newer
+                // expense (or a new day) appears above the ones on screen.
+                val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+                val newest = shownSections.firstOrNull()?.days?.firstOrNull()?.rows?.firstOrNull()?.id
+                val activity = androidx.activity.compose.LocalActivity.current as androidx.activity.ComponentActivity
+                val scope = androidx.compose.runtime.rememberCoroutineScope()
+                androidx.lifecycle.compose.LifecycleEventEffect(
+                    androidx.lifecycle.Lifecycle.Event.ON_START, lifecycleOwner = activity,
+                ) { scope.launch { listState.scrollToItem(0) } }
+                androidx.compose.runtime.LaunchedEffect(newest) { if (newest != null) listState.scrollToItem(0) }
                 ReceiptList(
-                    sections = state.sections.filter { it.month == state.currentMonth },
+                    sections = shownSections,
+                    listState = listState,
                     hasEarlier = state.sections.any { it.month < state.currentMonth },
                     onOpenHistory = { onOpenHistory(null) },
                     selected = selected,
@@ -312,9 +325,11 @@ internal fun ReceiptList(
     /** Main screen: older months live in History; show a link to it at the end. */
     hasEarlier: Boolean = false,
     onOpenHistory: () -> Unit = {},
+    listState: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
 ) {
     val shown = listOfNotNull(mainCurrency) + secondaryCurrencies
     LazyColumn(
+        state = listState,
         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 88.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {

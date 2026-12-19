@@ -61,9 +61,13 @@ class OcrRepository(
             )
         }
         var invoice: String? = null
-        if (draft == null || !goodEnough(draft)) {
+        // The AI is the last step: only when the phone's reading is poor, or when its product names are
+        // in a script the user may not read (Thai…): then the AI gives them in English.
+        val offline = draft
+        val foreign = offline != null && goodEnough(offline) && foreignNames(offline)
+        if (offline == null || !goodEnough(offline) || foreign) {
             readWithAi(files, force)?.let { ai ->
-                val d = ai.draft
+                val d = if (foreign) withNamesFrom(offline!!, ai.draft) else ai.draft
                 dao.insert(
                     OcrResultEntity(
                         receiptId = receiptId,
@@ -118,6 +122,28 @@ class OcrRepository(
         fun goodEnough(d: ReceiptDraft): Boolean {
             val total = d.total ?: return false
             return d.date != null && d.items.isNotEmpty() && kotlin.math.abs(d.items.sumOf { it.total } - total) <= total / 100
+        }
+
+        /** Some product name has letters that are neither Latin nor Cyrillic (Thai, Chinese…). */
+        fun foreignNames(d: ReceiptDraft): Boolean = d.items.any { item ->
+            item.name.any { c ->
+                c.isLetter() && Character.UnicodeScript.of(c.code).let {
+                    it != Character.UnicodeScript.LATIN && it != Character.UnicodeScript.CYRILLIC
+                }
+            }
+        }
+
+        /**
+         * The phone's reading added up, but its names are foreign: take the AI's reading if it adds up to
+         * the same total; else keep the phone's amounts and take the AI's names when its items carry the
+         * same amounts in the same order.
+         */
+        fun withNamesFrom(offline: ReceiptDraft, ai: ReceiptDraft): ReceiptDraft {
+            if (goodEnough(ai) && ai.total == offline.total) return ai
+            val sameAmounts = ai.items.size == offline.items.size &&
+                ai.items.zip(offline.items).all { (a, b) -> a.total == b.total }
+            if (!sameAmounts) return offline
+            return offline.copy(items = offline.items.zip(ai.items).map { (o, a) -> o.copy(name = a.name) })
         }
 
         private fun norm(s: String?) = s?.lowercase()?.filter { it.isLetterOrDigit() }?.takeIf { it.length >= 3 }

@@ -1,5 +1,10 @@
 package dev.anton.finance.ui.receipt
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.Alignment
@@ -355,6 +360,23 @@ fun ReceiptScreen(
                                         else MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
+                                // One tap: paid for someone else (left out of statistics); tap again to undo.
+                                val notMineLabel = stringResource(if (item.notMine) R.string.mine_after_all else R.string.not_mine_button)
+                                Box(
+                                    Modifier
+                                        .size(40.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (item.notMine) MaterialTheme.colorScheme.tertiaryContainer
+                                            else androidx.compose.ui.graphics.Color.Transparent,
+                                        )
+                                        .clickable(onClickLabel = notMineLabel) { viewModel.setNotMine(item.id, !item.notMine) }
+                                        .semantics { contentDescription = notMineLabel },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text("🫂", Modifier.alpha(if (item.notMine) 1f else 0.35f), fontSize = 18.sp)
+                                }
+                                Spacer(Modifier.width(4.dp))
                                 Column(horizontalAlignment = Alignment.End) {
                                     Text(Money.format(item.totalAmount, receipt.currency), Modifier.privateAmount())
                                     if (item.quantity != 1000L) {

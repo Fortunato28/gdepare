@@ -613,4 +613,8 @@
     <string name="balance_now">Баланс сейчас</string>
     <string name="balance_now_hint">При изменении разница сохраняется как корректировка; траты не меняются.</string>
     <string name="start_balance_hint">Сколько там сейчас. Дальнейшие траты списываются с него.</string>
+    <string name="not_mine_button">🫂 Не моё</string>
+    <string name="mine_after_all">Всё-таки моё</string>
+    <string name="not_mine_hint">Заплатил за другого (блюдо друга): деньги потрачены, но в статистику не идёт.</string>
+    <string name="not_mine_mark">🫂 не моё · не в статистике</string>
 </resources>

@@ -177,6 +177,8 @@ data class ItemEntity(
     val vatRateBp: Int? = null,
     val categoryId: Long? = null,
     val categorySource: CategorySource? = null,
+    /** Paid for someone else (a friend's dish): the money is spent, but it is left out of statistics. */
+    @androidx.room.ColumnInfo(defaultValue = "0") val notMine: Boolean = false,
 )
 
 @Entity(

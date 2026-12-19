@@ -53,6 +53,8 @@ class UncategorizedViewModel(private val repository: CategoryRepository) : ViewM
 
     fun categorize(normalizedName: String, categoryId: Long) =
         viewModelScope.launch { repository.categorizeName(normalizedName, categoryId) }
+
+    fun notMine(normalizedName: String) = viewModelScope.launch { repository.notMineByName(normalizedName) }
 }
 
 /** Item names without a category, most frequent first. One tap on a category labels every such item. */
@@ -118,6 +120,10 @@ fun UncategorizedScreen(viewModel: UncategorizedViewModel, onBack: () -> Unit) {
                 picking = null
             },
             onDismiss = { picking = null },
+            onNotMine = {
+                viewModel.notMine(n.normalizedName)
+                picking = null
+            },
         )
     }
 }

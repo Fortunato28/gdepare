@@ -54,6 +54,9 @@ class CategoryRepository(
         runCatching { onManual(itemId, null, categoryId) }
     }
 
+    suspend fun setNotMine(itemId: Long, notMine: Boolean) = categorizeDao.setNotMine(itemId, notMine)
+    suspend fun notMineByName(normalizedName: String) = categorizeDao.notMineByName(normalizedName)
+
     suspend fun categorizeName(normalizedName: String, categoryId: Long) {
         categorizeDao.categorizeName(normalizedName, categoryId, System.currentTimeMillis())
         runCatching { onManual(null, normalizedName, categoryId) }

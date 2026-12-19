@@ -76,6 +76,9 @@ class ReceiptViewModel(
     fun setItemCategory(itemId: Long, categoryId: Long) =
         viewModelScope.launch { categoryRepository.setItemCategory(itemId, categoryId) }
 
+    fun setNotMine(itemId: Long, notMine: Boolean) =
+        viewModelScope.launch { categoryRepository.setNotMine(itemId, notMine) }
+
     /** After "Auto": a short message if nothing could be decided. */
     val autoMessage = kotlinx.coroutines.flow.MutableStateFlow<Boolean?>(null)
 

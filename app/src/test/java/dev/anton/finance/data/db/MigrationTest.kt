@@ -341,9 +341,21 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate17To18_notMine() {
+        helper.createDatabase(dbName, 17).apply {
+            execSQL("INSERT INTO receipts (id, source, type, status, currency, createdAt) VALUES (1, 'CAMERA','SALE','FETCHED','RSD',1)")
+            execSQL("INSERT INTO items (receiptId, position, name, quantity, unitPrice, totalAmount) VALUES (1, 0, 'Pad thai', 1000, 9000, 9000)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(dbName, 18, true)
+        db.query("SELECT notMine FROM items").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+        db.close()
+    }
+
+    @Test
     fun migrateAll1ToLatest() {
         helper.createDatabase(dbName, 1).close()
-        helper.runMigrationsAndValidate(dbName, 17, true, *ALL_MIGRATIONS).close()
+        helper.runMigrationsAndValidate(dbName, 18, true, *ALL_MIGRATIONS).close()
     }
 
     @Test

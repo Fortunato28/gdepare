@@ -266,6 +266,7 @@ data class ItemWithCategory(
     val categoryName: String?,
     val categoryColor: Long?,
     val categoryIcon: String?,
+    val notMine: Boolean = false,
 )
 
 data class StoreInfo(val storeName: String?, val address: String?, val merchantName: String?, val pib: String?)
@@ -424,7 +425,7 @@ interface CaptureDao {
         """
         SELECT i.id, i.position, i.name, i.normalizedName, i.quantity, i.unitPrice, i.totalAmount,
                i.categoryId, i.categorySource,
-               c.name AS categoryName, c.color AS categoryColor, c.icon AS categoryIcon
+               c.name AS categoryName, c.color AS categoryColor, c.icon AS categoryIcon, i.notMine
         FROM items i LEFT JOIN categories c ON c.id = i.categoryId
         WHERE i.receiptId = :receiptId ORDER BY i.position
         """,

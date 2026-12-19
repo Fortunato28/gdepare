@@ -333,8 +333,17 @@ fun ReceiptScreen(
                                 CategoryIcon(item.categoryIcon, item.categoryColor, size = 32.dp)
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(item.name, style = MaterialTheme.typography.bodyMedium)
                                     Text(
+                                        item.name,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = if (item.notMine) MaterialTheme.colorScheme.onSurfaceVariant
+                                        else androidx.compose.ui.graphics.Color.Unspecified,
+                                    )
+                                    if (item.notMine) Text(
+                                        stringResource(R.string.not_mine_mark),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.tertiary,
+                                    ) else Text(
                                         item.categoryName?.let {
                                             // Guessed automatically: tap to correct (that becomes a rule).
                                             if (item.categorySource == dev.anton.finance.data.db.CategorySource.AUTO) {
@@ -440,6 +449,11 @@ fun ReceiptScreen(
             onDismiss = { pickingItem = null },
             onAuto = {
                 viewModel.setItemAuto(item.id)
+                pickingItem = null
+            },
+            notMine = item.notMine,
+            onNotMine = {
+                viewModel.setNotMine(item.id, !item.notMine)
                 pickingItem = null
             },
         )
